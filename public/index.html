@@ -735,27 +735,34 @@
     /* Cooking Mode: the content column (peeks + current step card) sits alongside the step rail
        as real flex layout -- not a floating overlay -- so the rail takes its own space instead of
        covering the card's text/edges. */
-    #detailTabCooking { display: flex; align-items: center; gap: 8px; }
+    #detailTabCooking { display: flex; align-items: flex-start; gap: 8px; }
     .cooking-content-col { flex: 1; min-width: 0; }
 
-    /* Step rail -- a vertical strip of numbered circles, one per step. Shows only
-       COOKING_RAIL_WINDOW_SIZE at a time (no internal scrollbar -- that was fiddly to grab on a
-       phone); as the active step nears the top/bottom of the visible set, the whole window shifts
-       to bring the next numbers into view (see renderCookingStep's windowing logic). Doubles as a
-       scrubber: pointerdown+move drags proportionally across the rail's full height to jump
-       straight to a step, and a plain tap does the same. touch-action: none keeps a touch drag on
-       the rail from also scrolling the page underneath it. */
+    /* Step rail -- a tall, natively scrollable strip of numbered circles, one per step. Native
+       touch scrolling does all the actual motion (GPU-composited, no JS in the critical path),
+       which is what fixed the flickering/jank a hand-rolled pointer-drag version had -- JS only
+       reacts to where scrolling *settles* (see cookingRailOnScroll), it never drives the motion
+       itself. No CSS scroll-snap: it fights a programmatic scrollTop change with its own
+       correction, which was fighting our re-centering logic. Centering is done in JS instead, via
+       a plain scrollTop assignment scoped to this element alone -- scrollIntoView() was dropped
+       because it can cascade into scrolling ancestor containers too (#recipeDetailView also
+       scrolls), which is what caused the page to visibly jump. Scrollbar hidden -- the active
+       dot's highlight already shows position. */
     .cooking-step-rail {
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
-      flex-shrink: 0; padding: 10px 6px;
-      background: rgba(253,248,239,0.9); border: 1.3px solid #d8c19c; border-radius: 999px;
+      display: flex; flex-direction: column; align-items: center; gap: 14px;
+      flex-shrink: 0; width: 40px; height: 68vh; max-height: 640px;
+      overflow-y: scroll; scroll-behavior: smooth; -webkit-overflow-scrolling: touch;
+      scrollbar-width: none; -ms-overflow-style: none;
+      padding: 0 6px;
+      background: rgba(253,248,239,0.9); border: 1.3px solid #d8c19c; border-radius: 20px;
       box-shadow: 0 2px 8px rgba(70,45,10,0.18);
-      touch-action: none; cursor: pointer;
+      cursor: pointer;
     }
+    .cooking-step-rail::-webkit-scrollbar { display: none; }
     .cooking-step-dot {
-      width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+      width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
       display: flex; align-items: center; justify-content: center;
-      font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 10px;
+      font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 10.5px;
       color: #8a5a24; background: #f4e9d2; border: 1.3px solid #d8c19c;
       transition: transform 0.12s ease, background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
     }
@@ -1167,7 +1174,7 @@
         </div>
         <div id="cookingNextPeek" class="cooking-peek"></div>
       </div>
-      <div id="cookingStepRail" class="cooking-step-rail" onpointerdown="cookingRailPointerDown(event)" onpointermove="cookingRailPointerMove(event)" onpointerup="cookingRailPointerUp(event)" onpointercancel="cookingRailPointerUp(event)"></div>
+      <div id="cookingStepRail" class="cooking-step-rail" onscroll="cookingRailOnScroll()" onclick="cookingRailOnClick(event)"></div>
     </div>
 
   </div>
@@ -1886,7 +1893,7 @@
   <script>
     // Bumped by 1 on every deploy so it's obvious (bottom-right badge, on every screen) whether a
     // phone/browser is actually showing the latest deployed version or a stale cached load.
-    const APP_VERSION = 8;
+    const APP_VERSION = 9;
 
     const FOOD_FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'><rect width='400' height='300' fill='%23e2ccab'/><circle cx='200' cy='150' r='60' fill='%23a16630'/><path d='M150,150 Q200,100 250,150 Q200,200 150,150' fill='%235c2e10'/></svg>";
 
@@ -2358,8 +2365,6 @@
     let shoppingCheckedItems = new Set();
     let shoppingSortByType = false;
     let cookingStepIndex = 0;
-    const COOKING_RAIL_WINDOW_SIZE = 10;
-    let cookingRailWindowStart = 0; // index of the first step number currently visible in the rail
 
     function openRecipeDetailView(id) {
       const recipe = masterRecipes.find(r => r.id === id);
@@ -2370,7 +2375,6 @@
       shoppingCheckedItems = new Set();
       shoppingSortByType = false;
       cookingStepIndex = 0;
-      cookingRailWindowStart = 0;
 
       renderDetailRecipeTab();
       renderDetailPrintTab();
@@ -2509,8 +2513,18 @@
         document.getElementById(elId).classList.toggle('hidden', key !== tab);
       });
       isCookingTabActive = (tab === 'cooking');
-      if (isCookingTabActive) acquireWakeLock();
-      else releaseWakeLock();
+      if (isCookingTabActive) {
+        acquireWakeLock();
+        // The rail was built while #detailTabCooking was display:none (clientHeight 0), so its
+        // snap padding couldn't be measured then -- redo it now that it's actually visible, and
+        // make sure the active dot is centered (also 0-height-blocked until now).
+        requestAnimationFrame(function() {
+          setupCookingRailSnapPadding();
+          updateCookingRailActiveDot(true);
+        });
+      } else {
+        releaseWakeLock();
+      }
     }
 
     // --- Settings: keep screen on during Cooking Mode ---
@@ -2771,7 +2785,7 @@
     }
 
     // --- COOKING MODE ---
-    function renderCookingStep(direction) {
+    function renderCookingStep(direction, skipRailScroll) {
       const recipe = currentDetailRecipe;
       if (!recipe) return;
       const steps = recipe.steps || [];
@@ -2792,27 +2806,15 @@
         prevEl.innerHTML = '';
         nextEl.innerHTML = '';
         railEl.innerHTML = '';
+        cookingRailBuiltForRecipeId = null;
         return;
       }
 
       cookingStepIndex = Math.max(0, Math.min(cookingStepIndex, steps.length - 1));
       const current = steps[cookingStepIndex];
 
-      // Slide the visible window of rail numbers just enough to keep the active step inside it,
-      // rather than showing all of them (which needed an awkward internal scrollbar on a phone).
-      if (cookingStepIndex < cookingRailWindowStart) {
-        cookingRailWindowStart = cookingStepIndex;
-      } else if (cookingStepIndex >= cookingRailWindowStart + COOKING_RAIL_WINDOW_SIZE) {
-        cookingRailWindowStart = cookingStepIndex - COOKING_RAIL_WINDOW_SIZE + 1;
-      }
-      const maxWindowStart = Math.max(0, steps.length - COOKING_RAIL_WINDOW_SIZE);
-      cookingRailWindowStart = Math.max(0, Math.min(cookingRailWindowStart, maxWindowStart));
-      const windowEnd = Math.min(steps.length, cookingRailWindowStart + COOKING_RAIL_WINDOW_SIZE);
-
-      railEl.innerHTML = steps.slice(cookingRailWindowStart, windowEnd).map((s, i) => {
-        const stepIdx = cookingRailWindowStart + i;
-        return `<div class="cooking-step-dot${stepIdx === cookingStepIndex ? ' active' : ''}">${stepIdx + 1}</div>`;
-      }).join('');
+      buildCookingRailIfNeeded(recipe, steps);
+      updateCookingRailActiveDot(!skipRailScroll);
 
       prevEl.innerHTML = cookingStepIndex > 0
         ? `<span class="cooking-peek-label">Step ${cookingStepIndex}</span>${steps[cookingStepIndex - 1].text}`
@@ -2881,57 +2883,93 @@
       if (cookingStepIndex < steps.length - 1) { cookingStepIndex++; renderCookingStep('next'); }
     }
 
-    // Step rail scrubbing: a tap or a drag anywhere on the rail jumps straight to whichever
-    // circle is closest to the pointer's current Y position, rather than only stepping one at a
-    // time like Prev/Next.
-    let cookingRailDragging = false;
+    // Step rail: built once per recipe (not rebuilt on every step change -- tearing down and
+    // recreating every circle on each render was itself a source of the earlier jank), then a
+    // scroll-snap picker takes over. Native scrolling does the actual motion -- it's
+    // GPU-composited and runs with no JS involved at all, which is what a hand-rolled
+    // pointer-drag version couldn't match. JS only reacts to where a scroll gesture *settles*.
+    let cookingRailBuiltForRecipeId = null;
 
-    // Maps a pointer's Y position to a step index proportionally across the rail's full height,
-    // spanning the *entire* step range rather than just the handful of dots currently visible in
-    // the window -- so dragging steadily top-to-bottom of the rail sweeps through every step, with
-    // the visible window sliding along underneath to keep up (see renderCookingStep).
-    function cookingRailIndexFromY(clientY) {
+    function buildCookingRailIfNeeded(recipe, steps) {
+      const key = recipe.id + ':' + steps.length;
+      if (cookingRailBuiltForRecipeId === key) return;
+      const railEl = document.getElementById('cookingStepRail');
+      railEl.innerHTML = steps.map((s, i) => `<div class="cooking-step-dot">${i + 1}</div>`).join('');
+      cookingRailBuiltForRecipeId = key;
+      // Only takes effect if the tab is already visible (needs real layout to size the padding --
+      // a no-op otherwise). switchDetailTab re-runs this once the tab actually becomes visible,
+      // since #detailTabCooking is display:none (0 height) until then.
+      setupCookingRailSnapPadding();
+    }
+
+    // Classic picker-wheel technique: padding the scroll container by half its own height (minus
+    // half a dot) lets the very first and last numbers also reach the vertical center, and makes
+    // scrollTop line up 1:1 with step index.
+    function setupCookingRailSnapPadding() {
       const rail = document.getElementById('cookingStepRail');
-      const steps = (currentDetailRecipe && currentDetailRecipe.steps) || [];
-      if (!rail || steps.length === 0) return 0;
-      const rect = rail.getBoundingClientRect();
-      const ratio = (clientY - rect.top) / rect.height;
-      return Math.max(0, Math.min(steps.length - 1, Math.round(ratio * (steps.length - 1))));
+      const firstDot = rail && rail.querySelector('.cooking-step-dot');
+      if (!rail || !firstDot || rail.clientHeight === 0) return;
+      const pad = Math.max(0, (rail.clientHeight - firstDot.offsetHeight) / 2);
+      rail.style.paddingTop = pad + 'px';
+      rail.style.paddingBottom = pad + 'px';
     }
 
-    // pointermove fires far more often than the screen can actually repaint (a touch drag can
-    // coalesce dozens of events per second) -- calling the full renderCookingStep() straight from
-    // every one of them was the "flickering/jumping" bug: it was re-rendering way faster than
-    // anything visible was changing. Instead, moves just record the latest pointer Y and schedule
-    // at most one requestAnimationFrame render, so a drag never renders more than once per frame.
-    let cookingRailRafPending = false;
-    let cookingRailLatestClientY = 0;
-
-    function cookingRailPointerDown(e) {
-      const steps = (currentDetailRecipe && currentDetailRecipe.steps) || [];
-      if (steps.length === 0) return;
-      cookingRailDragging = true;
-      e.currentTarget.setPointerCapture(e.pointerId);
-      cookingStepIndex = cookingRailIndexFromY(e.clientY);
-      renderCookingStep();
+    function updateCookingRailActiveDot(autoCenter) {
+      const rail = document.getElementById('cookingStepRail');
+      if (!rail) return;
+      const prevActive = rail.querySelector('.cooking-step-dot.active');
+      if (prevActive) prevActive.classList.remove('active');
+      const newActive = rail.children[cookingStepIndex];
+      if (!newActive) return;
+      newActive.classList.add('active');
+      // A plain scrollTop assignment, scoped to the rail alone -- deliberately not
+      // scrollIntoView(), which can also scroll ancestor containers (#recipeDetailView scrolls
+      // too) and was what made the whole page visibly jump. scroll-behavior:smooth on the rail
+      // animates this the same way scrollIntoView would have.
+      if (autoCenter) {
+        rail.scrollTop = newActive.offsetTop + newActive.offsetHeight / 2 - rail.clientHeight / 2;
+      }
     }
 
-    function cookingRailPointerMove(e) {
-      if (!cookingRailDragging) return;
-      cookingRailLatestClientY = e.clientY;
-      if (cookingRailRafPending) return;
-      cookingRailRafPending = true;
-      requestAnimationFrame(function() {
-        cookingRailRafPending = false;
-        if (!cookingRailDragging) return;
-        const idx = cookingRailIndexFromY(cookingRailLatestClientY);
-        if (idx !== cookingStepIndex) { cookingStepIndex = idx; renderCookingStep(); }
+    function cookingRailNearestScrollIndex() {
+      const rail = document.getElementById('cookingStepRail');
+      const dots = rail && rail.querySelectorAll('.cooking-step-dot');
+      if (!dots || dots.length === 0) return null;
+      const centerY = rail.getBoundingClientRect().top + rail.clientHeight / 2;
+      let closest = 0, closestDist = Infinity;
+      dots.forEach((dot, i) => {
+        const rect = dot.getBoundingClientRect();
+        const dist = Math.abs(centerY - (rect.top + rect.height / 2));
+        if (dist < closestDist) { closestDist = dist; closest = i; }
       });
+      return closest;
     }
 
-    function cookingRailPointerUp(e) {
-      cookingRailDragging = false;
-      try { e.currentTarget.releasePointerCapture(e.pointerId); } catch (err) { /* already released */ }
+    // Fires continuously while native scrolling happens, but only does cheap work (swap which
+    // dot is highlighted) on every tick -- the expensive part (photo/text/ingredients) only
+    // re-renders once scrolling actually settles, debounced, so it never fights the scroll motion.
+    let cookingRailScrollSettleTimeout = null;
+
+    function cookingRailOnScroll() {
+      const idx = cookingRailNearestScrollIndex();
+      if (idx !== null && idx !== cookingStepIndex) {
+        cookingStepIndex = idx;
+        updateCookingRailActiveDot(false);
+      }
+      clearTimeout(cookingRailScrollSettleTimeout);
+      cookingRailScrollSettleTimeout = setTimeout(function() {
+        renderCookingStep(null, true);
+      }, 120);
+    }
+
+    function cookingRailOnClick(e) {
+      const dot = e.target.closest('.cooking-step-dot');
+      if (!dot) return;
+      const rail = document.getElementById('cookingStepRail');
+      const idx = Array.prototype.indexOf.call(rail.children, dot);
+      if (idx < 0) return;
+      cookingStepIndex = idx;
+      renderCookingStep();
     }
 
     // --- TIMERS (unlimited — added one at a time from the clock icon in the toolbar, present on
@@ -3661,7 +3699,6 @@
       shoppingCheckedItems = new Set();
       shoppingSortByType = false;
       cookingStepIndex = 0;
-      cookingRailWindowStart = 0;
 
       renderDetailRecipeTab();
       renderDetailPrintTab();
