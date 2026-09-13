@@ -1853,7 +1853,7 @@
   <script>
     // Bumped by 1 on every deploy so it's obvious (bottom-right badge, on every screen) whether a
     // phone/browser is actually showing the latest deployed version or a stale cached load.
-    const APP_VERSION = 1;
+    const APP_VERSION = 2;
 
     const FOOD_FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'><rect width='400' height='300' fill='%23e2ccab'/><circle cx='200' cy='150' r='60' fill='%23a16630'/><path d='M150,150 Q200,100 250,150 Q200,200 150,150' fill='%235c2e10'/></svg>";
 
@@ -1897,6 +1897,9 @@
       loadKeepScreenAwakeSetting();
       loadTapSoundsSetting();
       document.getElementById('appVersionBadge').textContent = 'v' + APP_VERSION;
+      // Registering a no-op, no-cache service worker is required for Android Chrome to treat this
+      // as a fully installable app (its "Add to Home Screen"/"Install app" check requires one).
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
     };
 
     // ==================== AUTH + FIRESTORE DATA LAYER ====================
