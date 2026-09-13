@@ -1886,7 +1886,7 @@
   <script>
     // Bumped by 1 on every deploy so it's obvious (bottom-right badge, on every screen) whether a
     // phone/browser is actually showing the latest deployed version or a stale cached load.
-    const APP_VERSION = 7;
+    const APP_VERSION = 8;
 
     const FOOD_FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'><rect width='400' height='300' fill='%23e2ccab'/><circle cx='200' cy='150' r='60' fill='%23a16630'/><path d='M150,150 Q200,100 250,150 Q200,200 150,150' fill='%235c2e10'/></svg>";
 
@@ -2825,7 +2825,15 @@
 
       const photoEl = document.getElementById('cookingStepPhoto');
       if (current.picture && current.picture.trim() !== '') {
-        photoEl.innerHTML = `<img src="${current.picture}" alt="Step ${cookingStepIndex + 1}">`;
+        // Only tear down/recreate the <img> when the picture actually changed -- rebuilding it on
+        // every render (even to the same src) forces the browser to redecode/repaint it, which
+        // added to the rail-drag flicker.
+        const existingImg = photoEl.querySelector('img');
+        if (existingImg && existingImg.getAttribute('src') === current.picture) {
+          existingImg.alt = `Step ${cookingStepIndex + 1}`;
+        } else {
+          photoEl.innerHTML = `<img src="${current.picture}" alt="Step ${cookingStepIndex + 1}">`;
+        }
         photoEl.classList.remove('hidden');
       } else {
         photoEl.innerHTML = '';
@@ -2891,6 +2899,14 @@
       return Math.max(0, Math.min(steps.length - 1, Math.round(ratio * (steps.length - 1))));
     }
 
+    // pointermove fires far more often than the screen can actually repaint (a touch drag can
+    // coalesce dozens of events per second) -- calling the full renderCookingStep() straight from
+    // every one of them was the "flickering/jumping" bug: it was re-rendering way faster than
+    // anything visible was changing. Instead, moves just record the latest pointer Y and schedule
+    // at most one requestAnimationFrame render, so a drag never renders more than once per frame.
+    let cookingRailRafPending = false;
+    let cookingRailLatestClientY = 0;
+
     function cookingRailPointerDown(e) {
       const steps = (currentDetailRecipe && currentDetailRecipe.steps) || [];
       if (steps.length === 0) return;
@@ -2902,8 +2918,15 @@
 
     function cookingRailPointerMove(e) {
       if (!cookingRailDragging) return;
-      const idx = cookingRailIndexFromY(e.clientY);
-      if (idx !== cookingStepIndex) { cookingStepIndex = idx; renderCookingStep(); }
+      cookingRailLatestClientY = e.clientY;
+      if (cookingRailRafPending) return;
+      cookingRailRafPending = true;
+      requestAnimationFrame(function() {
+        cookingRailRafPending = false;
+        if (!cookingRailDragging) return;
+        const idx = cookingRailIndexFromY(cookingRailLatestClientY);
+        if (idx !== cookingStepIndex) { cookingStepIndex = idx; renderCookingStep(); }
+      });
     }
 
     function cookingRailPointerUp(e) {
