@@ -569,6 +569,21 @@
       margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
 
+    /* Pin button, top-right of a main-grid card. Pinning keeps a recipe at the very top of the
+       home list (regardless of the active sort mode) until unpinned. */
+    .card-pin-btn {
+      position: absolute; top: 8px; right: 8px; z-index: 21;
+      width: 26px; height: 26px; border-radius: 999px;
+      background: rgba(253,248,239,0.9); border: 1.3px solid #d8c19c;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; box-shadow: 0 1px 4px rgba(70,45,10,0.2);
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .card-pin-btn svg { color: #4a280e; }
+    .card-pin-btn:hover { transform: scale(1.1); }
+    .card-pin-btn.is-pinned { background: #4a280e; border-color: #4a280e; }
+    .card-pin-btn.is-pinned svg { color: #fdf8ef; }
+
     /* Settings screen rows + toggle switch */
     .settings-row {
       display: flex; align-items: center; justify-content: space-between; gap: 16px;
@@ -2202,6 +2217,11 @@
         filtered.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
       }
 
+      // Pinned recipes always float to the very top, on top of whatever sort mode is active.
+      // Array.sort is stable, so this only reorders the pinned/unpinned split and leaves each
+      // group's relative order exactly as the sort above produced it.
+      filtered.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+
       if (filtered.length === 0) {
         const ownershipMsg = { personal: 'No recipes of your own yet.', shared: 'You have not shared any recipes yet.', imported: 'You have not imported any recipes yet.' }[mainOwnershipFilter];
         const msg = ownershipMsg || (mainFavoritesOnly ? 'No favorite recipes yet.' : 'No recipe cards found.');
@@ -2209,7 +2229,7 @@
         return;
       }
 
-      container.innerHTML = filtered.map((r, idx) => createCardHTML(r, `openRecipeDetailView('${r.id}')`, true, null, idx)).join('');
+      container.innerHTML = filtered.map((r, idx) => createCardHTML(r, `openRecipeDetailView('${r.id}')`, true, null, idx, true)).join('');
       fitCardTitles(container);
     }
 
@@ -2241,7 +2261,7 @@
 
     const CARD_BG_URL = "https://i.imgur.com/cJbB04a.png";
 
-    function createCardHTML(recipe, onclickHandler, isLazy = false, deleteHandler = null, index = 0) {
+    function createCardHTML(recipe, onclickHandler, isLazy = false, deleteHandler = null, index = 0, showPinBtn = false) {
       const imgSrc = recipe.mainPicture && recipe.mainPicture.trim() !== '' ? recipe.mainPicture : FOOD_FALLBACK_SVG;
       const loadingAttr = isLazy ? 'loading="lazy"' : '';
       const enterDelay = Math.min(index, 16) * 35; // cap the stagger so a big grid doesn't crawl in
@@ -2249,6 +2269,7 @@
       return `
         <div onclick="${onclickHandler}" class="card-container" style="animation-delay: ${enterDelay}ms">
           ${deleteHandler ? `<button type="button" data-sound="delete" onclick="${deleteHandler}" class="absolute top-2 right-2 z-20 bg-red-700/90 hover:bg-red-800 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm font-bold shadow" title="Delete Recipe">&times;</button>` : ''}
+          ${showPinBtn ? `<button type="button" onclick="togglePinRecipe('${recipe.id}', event)" class="card-pin-btn${recipe.pinned ? ' is-pinned' : ''}" title="${recipe.pinned ? 'Unpin' : 'Pin to top'}"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M16,12V4H17V2H7V4H8V12L6,14V16H11.2V22H12.8V16H18V14L16,12Z"/></svg></button>` : ''}
           <div class="card-badges-row">
             ${recipe.favorite ? `<div class="card-badge" title="Favorite"><svg width="13" height="13" viewBox="0 0 24 24" fill="#c0392b" stroke="#c0392b" stroke-width="1.5"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg></div>` : ''}
             ${recipe.shared ? `<div class="card-badge" title="Shared"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#4a280e" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.6" x2="15.4" y2="6.4"/><line x1="8.6" y1="13.4" x2="15.4" y2="17.6"/></svg></div>` : (recipe.importedFrom ? `<div class="card-badge" title="Imported"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#4a280e" stroke-width="2"><path d="M12 3v10m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div>` : '')}
@@ -2385,6 +2406,29 @@
           document.getElementById('detailFavoriteBtn').classList.toggle('is-favorite', !newValue);
           refreshRecipeGrids();
           showAlert('Could not save favorite: ' + error.message);
+        });
+    }
+
+    // Pinning keeps a recipe at the very top of the home grid (see the pinned-first sort in
+    // renderMainGrid) until explicitly unpinned. Same lightweight dedicated-write pattern as
+    // toggleFavoriteCurrentRecipe, but triggered from the card itself rather than the detail view,
+    // so it takes the recipe id + click event instead of reading currentDetailRecipe.
+    function togglePinRecipe(id, event) {
+      event.stopPropagation();
+      const recipe = masterRecipes.find(r => r.id === id);
+      if (!recipe) return;
+      const newValue = !recipe.pinned;
+      recipe.pinned = newValue;
+      refreshRecipeGrids();
+
+      if (!currentUser) return;
+      window.fb.updateDoc(window.fb.doc(window.fb.db, 'users', currentUser.uid, 'recipes', id), { pinned: newValue })
+        .then(function() { console.log('Pin synced to Firestore!'); })
+        .catch(function(error) {
+          console.error('Pin sync error: ', error.message);
+          recipe.pinned = !newValue;
+          refreshRecipeGrids();
+          showAlert('Could not save pin: ' + error.message);
         });
     }
 
