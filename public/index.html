@@ -732,22 +732,30 @@
     .cooking-nav-btn:disabled { opacity: 0.35; cursor: default; box-shadow: none; }
     .cooking-nav-count { font-size: 12px; font-weight: 700; color: #8a5a24; }
 
-    /* Cooking Mode step rail -- a vertical strip of numbered circles (one per step) fixed to the
-       right edge of the screen. Doubles as a scrubber: pointerdown+move drags across the circles
-       to jump straight to that step, and a plain tap on one circle jumps to it too. touch-action:
-       none keeps a touch drag on the rail from also scrolling the page underneath it. */
+    /* Cooking Mode: the content column (peeks + current step card) sits alongside the step rail
+       as real flex layout -- not a floating overlay -- so the rail takes its own space instead of
+       covering the card's text/edges. */
+    #detailTabCooking { display: flex; align-items: center; gap: 8px; }
+    .cooking-content-col { flex: 1; min-width: 0; }
+
+    /* Step rail -- a vertical strip of numbered circles, one per step. Shows only
+       COOKING_RAIL_WINDOW_SIZE at a time (no internal scrollbar -- that was fiddly to grab on a
+       phone); as the active step nears the top/bottom of the visible set, the whole window shifts
+       to bring the next numbers into view (see renderCookingStep's windowing logic). Doubles as a
+       scrubber: pointerdown+move drags proportionally across the rail's full height to jump
+       straight to a step, and a plain tap does the same. touch-action: none keeps a touch drag on
+       the rail from also scrolling the page underneath it. */
     .cooking-step-rail {
-      position: fixed; right: 8px; top: 50%; transform: translateY(-50%);
-      display: flex; flex-direction: column; align-items: center; gap: 7px;
-      max-height: 64vh; overflow-y: auto; padding: 10px 7px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+      flex-shrink: 0; padding: 10px 6px;
       background: rgba(253,248,239,0.9); border: 1.3px solid #d8c19c; border-radius: 999px;
-      box-shadow: 0 2px 8px rgba(70,45,10,0.18); z-index: 15;
+      box-shadow: 0 2px 8px rgba(70,45,10,0.18);
       touch-action: none; cursor: pointer;
     }
     .cooking-step-dot {
-      width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+      width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
       display: flex; align-items: center; justify-content: center;
-      font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 10.5px;
+      font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 10px;
       color: #8a5a24; background: #f4e9d2; border: 1.3px solid #d8c19c;
       transition: transform 0.12s ease, background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
     }
@@ -1143,20 +1151,22 @@
     </div>
 
     <!-- TAB: COOKING MODE -->
-    <div id="detailTabCooking" class="detail-body hidden" style="max-width: 620px;">
-      <div id="cookingPrevPeek" class="cooking-peek"></div>
-      <div class="cooking-current" id="cookingCurrentCard">
-        <div id="cookingStepBadge" class="cooking-step-badge"></div>
-        <div id="cookingStepPhoto" class="cooking-step-photo hidden"></div>
-        <div id="cookingIngUsed" class="cooking-ing-used"></div>
-        <div id="cookingStepText" class="cooking-step-text"></div>
-        <div class="cooking-nav">
-          <button type="button" id="cookingPrevBtn" class="cooking-nav-btn" onclick="cookingPrevStep()">&larr; Previous</button>
-          <span id="cookingNavCount" class="cooking-nav-count"></span>
-          <button type="button" id="cookingNextBtn" class="cooking-nav-btn" onclick="cookingNextStep()">Next &rarr;</button>
+    <div id="detailTabCooking" class="detail-body hidden" style="max-width: 660px;">
+      <div class="cooking-content-col">
+        <div id="cookingPrevPeek" class="cooking-peek"></div>
+        <div class="cooking-current" id="cookingCurrentCard">
+          <div id="cookingStepBadge" class="cooking-step-badge"></div>
+          <div id="cookingStepPhoto" class="cooking-step-photo hidden"></div>
+          <div id="cookingIngUsed" class="cooking-ing-used"></div>
+          <div id="cookingStepText" class="cooking-step-text"></div>
+          <div class="cooking-nav">
+            <button type="button" id="cookingPrevBtn" class="cooking-nav-btn" onclick="cookingPrevStep()">&larr; Previous</button>
+            <span id="cookingNavCount" class="cooking-nav-count"></span>
+            <button type="button" id="cookingNextBtn" class="cooking-nav-btn" onclick="cookingNextStep()">Next &rarr;</button>
+          </div>
         </div>
+        <div id="cookingNextPeek" class="cooking-peek"></div>
       </div>
-      <div id="cookingNextPeek" class="cooking-peek"></div>
       <div id="cookingStepRail" class="cooking-step-rail" onpointerdown="cookingRailPointerDown(event)" onpointermove="cookingRailPointerMove(event)" onpointerup="cookingRailPointerUp(event)" onpointercancel="cookingRailPointerUp(event)"></div>
     </div>
 
@@ -1876,7 +1886,7 @@
   <script>
     // Bumped by 1 on every deploy so it's obvious (bottom-right badge, on every screen) whether a
     // phone/browser is actually showing the latest deployed version or a stale cached load.
-    const APP_VERSION = 6;
+    const APP_VERSION = 7;
 
     const FOOD_FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'><rect width='400' height='300' fill='%23e2ccab'/><circle cx='200' cy='150' r='60' fill='%23a16630'/><path d='M150,150 Q200,100 250,150 Q200,200 150,150' fill='%235c2e10'/></svg>";
 
@@ -2348,6 +2358,8 @@
     let shoppingCheckedItems = new Set();
     let shoppingSortByType = false;
     let cookingStepIndex = 0;
+    const COOKING_RAIL_WINDOW_SIZE = 10;
+    let cookingRailWindowStart = 0; // index of the first step number currently visible in the rail
 
     function openRecipeDetailView(id) {
       const recipe = masterRecipes.find(r => r.id === id);
@@ -2358,6 +2370,7 @@
       shoppingCheckedItems = new Set();
       shoppingSortByType = false;
       cookingStepIndex = 0;
+      cookingRailWindowStart = 0;
 
       renderDetailRecipeTab();
       renderDetailPrintTab();
@@ -2785,9 +2798,21 @@
       cookingStepIndex = Math.max(0, Math.min(cookingStepIndex, steps.length - 1));
       const current = steps[cookingStepIndex];
 
-      railEl.innerHTML = steps.map((s, i) =>
-        `<div class="cooking-step-dot${i === cookingStepIndex ? ' active' : ''}">${i + 1}</div>`
-      ).join('');
+      // Slide the visible window of rail numbers just enough to keep the active step inside it,
+      // rather than showing all of them (which needed an awkward internal scrollbar on a phone).
+      if (cookingStepIndex < cookingRailWindowStart) {
+        cookingRailWindowStart = cookingStepIndex;
+      } else if (cookingStepIndex >= cookingRailWindowStart + COOKING_RAIL_WINDOW_SIZE) {
+        cookingRailWindowStart = cookingStepIndex - COOKING_RAIL_WINDOW_SIZE + 1;
+      }
+      const maxWindowStart = Math.max(0, steps.length - COOKING_RAIL_WINDOW_SIZE);
+      cookingRailWindowStart = Math.max(0, Math.min(cookingRailWindowStart, maxWindowStart));
+      const windowEnd = Math.min(steps.length, cookingRailWindowStart + COOKING_RAIL_WINDOW_SIZE);
+
+      railEl.innerHTML = steps.slice(cookingRailWindowStart, windowEnd).map((s, i) => {
+        const stepIdx = cookingRailWindowStart + i;
+        return `<div class="cooking-step-dot${stepIdx === cookingStepIndex ? ' active' : ''}">${stepIdx + 1}</div>`;
+      }).join('');
 
       prevEl.innerHTML = cookingStepIndex > 0
         ? `<span class="cooking-peek-label">Step ${cookingStepIndex}</span>${steps[cookingStepIndex - 1].text}`
@@ -2853,15 +2878,17 @@
     // time like Prev/Next.
     let cookingRailDragging = false;
 
+    // Maps a pointer's Y position to a step index proportionally across the rail's full height,
+    // spanning the *entire* step range rather than just the handful of dots currently visible in
+    // the window -- so dragging steadily top-to-bottom of the rail sweeps through every step, with
+    // the visible window sliding along underneath to keep up (see renderCookingStep).
     function cookingRailIndexFromY(clientY) {
-      const dots = document.querySelectorAll('#cookingStepRail .cooking-step-dot');
-      let closest = 0, closestDist = Infinity;
-      dots.forEach((dot, i) => {
-        const rect = dot.getBoundingClientRect();
-        const dist = Math.abs(clientY - (rect.top + rect.height / 2));
-        if (dist < closestDist) { closestDist = dist; closest = i; }
-      });
-      return closest;
+      const rail = document.getElementById('cookingStepRail');
+      const steps = (currentDetailRecipe && currentDetailRecipe.steps) || [];
+      if (!rail || steps.length === 0) return 0;
+      const rect = rail.getBoundingClientRect();
+      const ratio = (clientY - rect.top) / rect.height;
+      return Math.max(0, Math.min(steps.length - 1, Math.round(ratio * (steps.length - 1))));
     }
 
     function cookingRailPointerDown(e) {
@@ -3611,6 +3638,7 @@
       shoppingCheckedItems = new Set();
       shoppingSortByType = false;
       cookingStepIndex = 0;
+      cookingRailWindowStart = 0;
 
       renderDetailRecipeTab();
       renderDetailPrintTab();
