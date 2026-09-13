@@ -10,8 +10,14 @@ service cloud.firestore {
 
       match /recipes/{recipeId} {
         allow read: if isOwner(uid);
-        allow create: if isOwner(uid) && request.resource.data.ownerId == uid;
-        allow update, delete: if isOwner(uid) && resource.data.ownerId == uid;
+        // request.resource.data (the resulting document, not the pre-write one) is checked here --
+        // using resource.data (pre-write) would permanently lock out any recipe that doesn't
+        // already have a correct ownerId (e.g. one migrated before this field existed), since the
+        // very update that would set it correctly gets rejected before it can happen. Path-scoped
+        // isOwner(uid) already fully restricts this subtree to its owner, so this is just an
+        // integrity check that ownerId matches -- not the access-control boundary.
+        allow create, update: if isOwner(uid) && request.resource.data.ownerId == uid;
+        allow delete: if isOwner(uid);
       }
 
       match /meta/{docId} {
