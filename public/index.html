@@ -741,7 +741,7 @@
     /* Step rail -- a tall, natively scrollable strip of numbered circles, one per step. Native
        touch scrolling does all the actual motion (GPU-composited, no JS in the critical path),
        which is what fixed the flickering/jank a hand-rolled pointer-drag version had -- JS only
-       reacts to where scrolling *settles* (see cookingRailOnScroll), it never drives the motion
+       only browses the numbers and never changes the step -- and JS never drives that motion
        itself. No CSS scroll-snap: it fights a programmatic scrollTop change with its own
        correction, which was fighting our re-centering logic. Centering is done in JS instead, via
        a plain scrollTop assignment scoped to this element alone -- scrollIntoView() was dropped
@@ -757,6 +757,7 @@
       background: rgba(253,248,239,0.9); border: 1.3px solid #d8c19c; border-radius: 20px;
       box-shadow: 0 2px 8px rgba(70,45,10,0.18);
       cursor: pointer;
+      position: relative; /* dot.offsetTop must be measured from the rail itself, or centering lands on the wrong step */
     }
     .cooking-step-rail::-webkit-scrollbar { display: none; }
     .cooking-step-dot {
@@ -1174,7 +1175,7 @@
         </div>
         <div id="cookingNextPeek" class="cooking-peek"></div>
       </div>
-      <div id="cookingStepRail" class="cooking-step-rail" onscroll="cookingRailOnScroll()" onclick="cookingRailOnClick(event)"></div>
+      <div id="cookingStepRail" class="cooking-step-rail" onclick="cookingRailOnClick(event)"></div>
     </div>
 
   </div>
@@ -2931,37 +2932,7 @@
       }
     }
 
-    function cookingRailNearestScrollIndex() {
-      const rail = document.getElementById('cookingStepRail');
-      const dots = rail && rail.querySelectorAll('.cooking-step-dot');
-      if (!dots || dots.length === 0) return null;
-      const centerY = rail.getBoundingClientRect().top + rail.clientHeight / 2;
-      let closest = 0, closestDist = Infinity;
-      dots.forEach((dot, i) => {
-        const rect = dot.getBoundingClientRect();
-        const dist = Math.abs(centerY - (rect.top + rect.height / 2));
-        if (dist < closestDist) { closestDist = dist; closest = i; }
-      });
-      return closest;
-    }
-
-    // Fires continuously while native scrolling happens, but only does cheap work (swap which
-    // dot is highlighted) on every tick -- the expensive part (photo/text/ingredients) only
-    // re-renders once scrolling actually settles, debounced, so it never fights the scroll motion.
-    let cookingRailScrollSettleTimeout = null;
-
-    function cookingRailOnScroll() {
-      const idx = cookingRailNearestScrollIndex();
-      if (idx !== null && idx !== cookingStepIndex) {
-        cookingStepIndex = idx;
-        updateCookingRailActiveDot(false);
-      }
-      clearTimeout(cookingRailScrollSettleTimeout);
-      cookingRailScrollSettleTimeout = setTimeout(function() {
-        renderCookingStep(null, true);
-      }, 120);
-    }
-
+    // Scrolling the rail only browses the numbers; the step changes on a tap or Previous/Next.
     function cookingRailOnClick(e) {
       const dot = e.target.closest('.cooking-step-dot');
       if (!dot) return;
