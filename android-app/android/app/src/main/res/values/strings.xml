@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">RecipE-Z</string>
+    <string name="title_activity_main">RecipE-Z</string>
+    <string name="package_name">com.snickbar.recipez</string>
+    <string name="custom_url_scheme">com.snickbar.recipez</string>
+</resources>

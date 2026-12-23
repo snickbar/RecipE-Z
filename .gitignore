@@ -11,3 +11,6 @@ scripts/app-data-export.json
 scripts/*serviceAccount*.json
 scripts/*firebase-adminsdk*.json
 scripts/*.key.json
+
+# Android app dependencies
+android-app/node_modules/

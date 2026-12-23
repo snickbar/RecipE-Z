@@ -1,0 +1,9 @@
+{
+  "appId": "com.snickbar.recipez",
+  "appName": "RecipE-Z",
+  "webDir": "www",
+  "server": { "url": "https://recipe-z-aaba1.web.app", "errorPath": "index.html" },
+  "plugins": {
+    "FirebaseAuthentication": { "skipNativeAuth": true, "providers": ["google.com"] }
+  }
+}

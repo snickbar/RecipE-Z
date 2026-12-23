@@ -29,7 +29,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import {
       getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-      signOut, GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail
+      signOut, GoogleAuthProvider, signInWithPopup, signInWithCredential, sendPasswordResetEmail
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
     import {
       getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, onSnapshot,
@@ -60,7 +60,7 @@
       auth, db, storage, functions,
       doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, onSnapshot, serverTimestamp,
       ref, uploadString, getDownloadURL, httpsCallable,
-      GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+      GoogleAuthProvider, signInWithPopup, signInWithCredential, signInWithEmailAndPassword, createUserWithEmailAndPassword,
       signOut, sendPasswordResetEmail
     };
 
@@ -741,7 +741,7 @@
     /* Step rail -- a tall, natively scrollable strip of numbered circles, one per step. Native
        touch scrolling does all the actual motion (GPU-composited, no JS in the critical path),
        which is what fixed the flickering/jank a hand-rolled pointer-drag version had -- JS only
-       only browses the numbers and never changes the step -- and JS never drives that motion
+       only browses the numbers and never changes the step
        itself. No CSS scroll-snap: it fights a programmatic scrollTop change with its own
        correction, which was fighting our re-centering logic. Centering is done in JS instead, via
        a plain scrollTop assignment scoped to this element alone -- scrollIntoView() was dropped
@@ -2002,7 +2002,13 @@
 
     async function handleGoogleSignIn() {
       try {
-        await window.fb.signInWithPopup(window.fb.auth, new window.fb.GoogleAuthProvider());
+        if (isAndroidApp()) {
+          const result = await window.Capacitor.Plugins.FirebaseAuthentication.signInWithGoogle();
+          const credential = window.fb.GoogleAuthProvider.credential(result.credential.idToken);
+          await window.fb.signInWithCredential(window.fb.auth, credential);
+        } else {
+          await window.fb.signInWithPopup(window.fb.auth, new window.fb.GoogleAuthProvider());
+        }
       } catch (error) {
         showAlert(authErrorMessage(error));
       }
@@ -3197,6 +3203,7 @@
       clearInterval(t.intervalId);
       t.intervalId = null;
       clearTimeout(t.notificationTimeoutId);
+      cancelNativeAlarm(id);
       t.state = 'paused';
       renderTimersPanel();
       renderTimersBadge();
@@ -3220,6 +3227,7 @@
         clearInterval(t.intervalId);
         clearTimeout(t.notificationTimeoutId);
       }
+      cancelNativeAlarm(id);
       delete cookingTimers[id];
       renderTimersPanel();
       renderTimersBadge();
@@ -3313,7 +3321,52 @@
       }
     }
 
+    // --- Android app only: real phone alarms ---
+    function isAndroidApp() {
+      return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    }
+
+    // One at a time, in order, so a quick Start-then-Pause can't leave a stray alarm behind.
+    let nativeAlarmQueue = Promise.resolve();
+    function queueNativeAlarm(job) {
+      nativeAlarmQueue = nativeAlarmQueue.then(job).catch(e => console.error('Timer alarm error:', e));
+    }
+
+    function scheduleNativeAlarm(id) {
+      queueNativeAlarm(async () => {
+        const alarms = window.Capacitor.Plugins.LocalNotifications;
+        let permission = await alarms.checkPermissions();
+        if (permission.display !== 'granted') permission = await alarms.requestPermissions();
+        if (permission.display !== 'granted') {
+          showAlert('Notifications are off, so this timer cannot ring when the app is closed. Turn them on in your phone settings for RecipE-Z.');
+          return;
+        }
+        await alarms.createChannel({ id: 'cooking-timers', name: 'Cooking timers', importance: 5, visibility: 1, sound: 'timer_alarm.wav', vibration: true });
+        const t = cookingTimers[id];
+        if (!t || t.state !== 'running' || t.endTime <= Date.now()) return;
+        await alarms.schedule({ notifications: [{
+          id: id,
+          title: 'RecipE-Z ' + (t.name || ('Timer ' + id)),
+          body: "Time's up!",
+          channelId: 'cooking-timers',
+          schedule: { at: new Date(t.endTime), allowWhileIdle: true }
+        }] });
+      });
+    }
+
+    function cancelNativeAlarm(id) {
+      if (!isAndroidApp()) return;
+      queueNativeAlarm(async () => {
+        const alarms = window.Capacitor.Plugins.LocalNotifications;
+        await alarms.cancel({ notifications: [{ id: id }] });
+        const shown = await alarms.getDeliveredNotifications();
+        const mine = shown.notifications.filter(n => Number(n.id) === id);
+        if (mine.length) await alarms.removeDeliveredNotifications({ notifications: mine });
+      });
+    }
+
     function scheduleTimerNotification(id, seconds) {
+      if (isAndroidApp()) { scheduleNativeAlarm(id); return; }
       if (!('Notification' in window)) return;
       ensureNotificationPermission();
       const t = cookingTimers[id];
