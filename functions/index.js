@@ -104,7 +104,7 @@ exports.smartImportRecipe = onCall({ secrets: [anthropicApiKey] }, async (reques
   };
 
   const payload = {
-    model: 'claude-opus-5',
+    model: 'claude-haiku-5-5',
     max_tokens: 4096,
     tools: [tool],
     tool_choice: { type: 'tool', name: 'record_parsed_recipe' },
@@ -165,7 +165,7 @@ exports.smartCleanupIngredients = onCall({ secrets: [anthropicApiKey] }, async (
   };
 
   const payload = {
-    model: 'claude-opus-5',
+    model: 'claude-haiku-5-5',
     max_tokens: 4096,
     tools: [tool],
     tool_choice: { type: 'tool', name: 'record_duplicate_groups' },
