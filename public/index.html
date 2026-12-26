@@ -900,6 +900,103 @@
       .card-content .text-xs { font-size: 0.62rem; }
     }
   </style>
+  <style id="polish">
+  @media screen {
+    /* Toolbar: names under the icons */
+    .uni-mid-col, .uni-home { gap: 1px; }
+    .uni-mid-label { font-size: 9.5px; letter-spacing: 0.03em; white-space: nowrap; }
+    .uni-mid-col { min-width: 52px; }
+    .uni-close-wrap.is-home { visibility: hidden; }
+
+    /* Home */
+    .home-title { font-size: 2.4rem; letter-spacing: 0.12em; line-height: 1.1; }
+    .search-toolbar { display: flex; flex-direction: column; gap: 8px; }
+    .search-input { width: 100%; text-align: left; font-size: 1rem !important; padding: 0.65rem 0.9rem !important; }
+    .chip-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip-row .sort-toggle { flex-shrink: 0; min-height: 36px; font-size: 0.78rem; padding: 0.3rem 0.85rem; }
+    .select-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .select-row select { min-height: 38px; border: 1.3px solid #d8c19c; border-radius: 10px; background: #fdf8ef; color: #4a280e; font-weight: 700; font-size: 0.8rem; padding: 0 10px; }
+
+    /* Recipe cards: taller photo, readable title */
+    .card-container { aspect-ratio: auto; display: flex; flex-direction: column; overflow: visible; background: #fdf8ef; border: 1px solid #e4d3ae; }
+    .card-bg-img { border-radius: 12px; }
+    .card-content { display: flex; flex-direction: column; flex: 1; padding: 7px 7px 9px !important; gap: 8px; }
+    .food-photo-frame { height: auto; aspect-ratio: 4/3; }
+    .card-text { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; }
+    .card-content h3 { font-size: 0.9rem !important; line-height: 1.2; max-height: 2.4em; }
+    .card-meta { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 10px; font-size: 0.72rem; font-weight: 700; color: #6b4a26; }
+    .card-pin-btn { width: 32px; height: 32px; top: 11px; right: 11px; }
+    .card-badges-row { top: 12px; left: 12px; }
+
+    /* Recipe page */
+    #recipeDetailView .uni-tab { min-height: 38px; font-size: 12px !important; }
+    #detailTabRecipe { padding-top: 16px; }
+    #detailTabRecipe .detail-photo-frame { aspect-ratio: auto; height: 220px; margin-bottom: 14px; }
+    #detailTabRecipe .detail-title { font-size: 27px; line-height: 1.2; }
+    .detail-title-row { margin-bottom: 14px; }
+    .detail-category-pill { margin-top: 8px; }
+    .detail-info-row { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; margin-bottom: 14px; }
+    .detail-info-card { padding: 8px 10px; }
+    .detail-info-card:first-child { grid-column: 1 / -1; order: 3; }
+    .detail-actions { display: flex; gap: 10px; margin-bottom: 26px; }
+    .detail-actions button { flex: 1; min-height: 50px; border-radius: 12px; font-weight: 800; font-size: 14px; border: 2px solid #4a280e; }
+    .detail-actions .primary { background: #4a280e; color: #fdf8ef; flex: 1.4; }
+    .detail-actions .secondary { background: #fdf8ef; color: #4a280e; }
+    .detail-ing-row { font-size: 15px; padding: 10px 2px; text-align: left; gap: 12px; }
+    .detail-ing-row .ing-qty { white-space: nowrap; }
+    .detail-step { text-align: left; }
+    .detail-step-body { font-size: 15.5px; }
+    .detail-step-ings { font-size: 12px; }
+
+    /* Shopping */
+    #detailTabShopping { padding-top: 18px; }
+    #shoppingTitle { font-size: 1.35rem !important; line-height: 1.25; }
+    .shopping-subtitle { margin-bottom: 10px; }
+    .shopping-toolbar { margin-bottom: 6px; }
+    .shopping-progress { height: 8px; border-radius: 99px; background: #e8dbc3; overflow: hidden; margin-top: 4px; }
+    .shopping-progress > div { height: 100%; background: #4a280e; transition: width 0.3s; }
+    .shopping-count { font-size: 12px; font-weight: 800; color: #6b4a26; margin: 6px 0 12px; }
+    .shopping-item { min-height: 52px; }
+    .shopping-item-name { font-size: 15.5px; }
+
+    /* Cooking */
+    #detailTabCooking:not(.hidden) { flex-direction: column; align-items: stretch; gap: 12px; padding-top: 12px; padding-bottom: 100px; }
+    .cooking-step-rail { order: -1; display: flex; flex-direction: row; flex-wrap: wrap; gap: 5px; height: auto; width: 100%; padding: 0 !important; overflow: visible; background: none; border: 0; box-shadow: none; scroll-snap-type: none; }
+    .cooking-step-rail .cooking-step-dot { flex: 1 1 34px; width: auto; height: 34px; margin: 0; border-radius: 9px; transform: none; opacity: 1; }
+    .cooking-step-rail .cooking-step-dot.done { background: #e4cfa4; }
+    .cooking-step-rail .cooking-step-dot.active { background: #4a280e; color: #fdf8ef; transform: none; }
+    .cooking-current { padding: 18px 16px; }
+    .cooking-step-text { font-size: 22px; line-height: 1.45; text-align: left; }
+    .cooking-ing-used { justify-content: flex-start; gap: 6px; }
+    .cooking-ing-chip { font-size: 14px; }
+    .cooking-timer-suggest { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .cooking-timer-suggest button { min-height: 46px; padding: 0 16px; border-radius: 12px; border: 2px solid #a86022; background: #fdecd2; color: #4a280e; font-weight: 800; font-size: 14px; }
+    .cook-timers { display: flex; flex-direction: column; gap: 6px; }
+    .cook-timers:not(:empty) { margin-bottom: 10px; }
+    .cook-timer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 12px; background: #4a280e; color: #fdf8ef; font-weight: 800; }
+    .cook-timer.done { background: #b03225; animation: timer-flash 0.8s infinite; }
+    .cook-timer.paused { opacity: 0.7; }
+    .cook-timer time { margin-left: auto; font-size: 20px; font-variant-numeric: tabular-nums; }
+    .cook-timer button { width: 40px; height: 40px; font-size: 22px; }
+    #cookingPrevPeek { display: none; }
+    #cookingNextPeek { text-align: left; opacity: 1; color: #6b4a26; max-height: none; }
+    .cooking-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; margin: 0; padding: 12px; gap: 10px; background: #f1e0bb; border-top: 1px solid #d8c19c; }
+    .cooking-nav-btn { flex: 1; min-height: 54px; font-size: 16px; }
+    .cooking-nav-count { display: none; }
+    .cooking-nav-btn { display: flex; align-items: center; justify-content: center; }
+
+    .add-fab { position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 20; display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 0 20px; border-radius: 99px; border: 2px solid #fdf8ef; background: #4a280e; color: #fdf8ef; font-weight: 800; font-size: 14px; box-shadow: 0 6px 16px rgba(50,30,5,0.35); }
+    #mainCardsGrid { padding-bottom: 60px; }
+
+    .detail-ing-row { cursor: pointer; }
+    .detail-ing-row.used { opacity: 0.45; text-decoration: line-through; }
+    @media (max-width: 640px) { .detail-ing-grid { grid-template-columns: 1fr; } }
+    @keyframes timer-flash { 50% { opacity: 0.6; } }
+
+    .settings-version { text-align: center; font-size: 12px; font-weight: 700; color: #8a7256; margin-top: 18px; }
+  }
+  </style>
 </head>
 <body class="px-4 pt-2 pb-8 sm:px-8 linen-bg">
 
@@ -955,37 +1052,42 @@
         <button class="uni-home-btn" onclick="goToHomeGrid()" title="Home">
           <img src="/icons/home-v2.png" alt="Home">
         </button>
+        <span class="uni-mid-label">Home</span>
       </div>
       <div class="uni-mid-icons">
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn" onclick="navToRecipeManager()" title="Recipe Manager">
             <img src="/icons/recipes-v2.png" alt="Recipe Manager">
           </button>
+          <span class="uni-mid-label">Recipes</span>
         </div>
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn" onclick="navToIngredientsManager()" title="Ingredients Manager">
             <img src="/icons/ingredients-v2.png" alt="Ingredients Manager">
           </button>
+          <span class="uni-mid-label">Ingredients</span>
         </div>
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn timers-clock-btn" onclick="toggleTimersPanel(event)" title="Timers">
             <img src="/icons/timer-v2.png" alt="Timers">
             <span class="uni-mid-badge timers-badge hidden">0</span>
           </button>
+          <span class="uni-mid-label timers-mid-label">Timers</span>
         </div>
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn" onclick="navToSettings()" title="Settings">
             <img src="/icons/settings-v2.png" alt="Settings">
           </button>
+          <span class="uni-mid-label">Settings</span>
         </div>
       </div>
-      <div class="uni-close-wrap">
+      <div class="uni-close-wrap is-home">
         <button class="uni-close" onclick="attemptAppClose()" title="Close"><img src="/icons/close-v2.png" alt="Close"></button>
       </div>
     </div>
 
     <header class="text-center pt-1 pb-0">
-      <h1 class="text-5xl sm:text-6xl font-black font-title text-[#2b1707] tracking-widest uppercase">
+      <h1 class="home-title font-black font-title text-[#2b1707] tracking-widest uppercase">
         RecipE-Z
       </h1>
       <p class="tagline">your family recipes, all made E-Z</p>
@@ -1000,20 +1102,14 @@
 
           <div class="search-toolbar">
             <input type="text" id="mainSearchInput" oninput="filterMainGrid()" placeholder="Search recipes..." class="search-input">
-            <div class="sort-toggles" id="mainSortToggles">
-              <button type="button" class="sort-toggle active" data-sort="A-Z" onclick="setMainSort('A-Z')">A&ndash;Z</button>
-              <button type="button" class="sort-toggle" data-sort="Z-A" onclick="setMainSort('Z-A')">Z&ndash;A</button>
-              <button type="button" class="sort-toggle" data-sort="Newest" onclick="setMainSort('Newest')">Newest</button>
-              <button type="button" class="sort-toggle" data-sort="Oldest" onclick="setMainSort('Oldest')">Oldest</button>
-              <button type="button" class="sort-toggle favorites-toggle" id="mainFavoritesToggle" onclick="toggleMainFavoritesFilter()">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" style="display:inline-block;vertical-align:-1px;margin-right:3px;"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg>Favorites
-              </button>
-            </div>
-            <div class="sort-toggles" id="mainOwnershipToggles" style="margin-top: 8px;">
-              <button type="button" class="sort-toggle active" data-ownership="all" onclick="setMainOwnershipFilter('all')">All</button>
-              <button type="button" class="sort-toggle" data-ownership="personal" onclick="setMainOwnershipFilter('personal')">Mine</button>
-              <button type="button" class="sort-toggle" data-ownership="shared" onclick="setMainOwnershipFilter('shared')">Shared</button>
-              <button type="button" class="sort-toggle" data-ownership="imported" onclick="setMainOwnershipFilter('imported')">Imported</button>
+            <div class="chip-row" id="mainChips"></div>
+            <div class="select-row">
+              <select aria-label="Sort recipes" onchange="setMainSort(this.value)">
+                <option value="A-Z">Sort: A to Z</option><option value="Z-A">Sort: Z to A</option><option value="Newest">Newest first</option><option value="Oldest">Oldest first</option>
+              </select>
+              <select aria-label="Which recipes" onchange="setMainOwnershipFilter(this.value)">
+                <option value="all">All recipes</option><option value="personal">Mine only</option><option value="shared">Shared by me</option><option value="imported">Imported</option>
+              </select>
             </div>
           </div>
 
@@ -1023,6 +1119,7 @@
         </div>
       </div>
 
+      <button type="button" class="add-fab" onclick="startNewRecipeForm()"><span aria-hidden="true" style="font-size:22px;line-height:1">+</span> Add recipe</button>
       <div id="mainCardsGrid" class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-8">
       </div>
     </main>
@@ -1037,34 +1134,39 @@
         <button class="uni-home-btn" onclick="goToHomeGrid()" title="Home">
           <img src="/icons/home-v2.png" alt="Home">
         </button>
+        <span class="uni-mid-label">Home</span>
       </div>
       <div class="uni-tabs">
-        <button class="uni-tab" data-tab="recipe" onclick="switchDetailTab('recipe')">1. Recipe</button>
-        <button class="uni-tab" data-tab="print" onclick="switchDetailTab('print')">2. Print Mode</button>
-        <button class="uni-tab" data-tab="shopping" onclick="switchDetailTab('shopping')">3. Shopping</button>
-        <button class="uni-tab" data-tab="cooking" onclick="switchDetailTab('cooking')">4. Cooking</button>
+        <button class="uni-tab" data-tab="recipe" onclick="switchDetailTab('recipe')">Recipe</button>
+        <button class="uni-tab" data-tab="cooking" onclick="switchDetailTab('cooking')">Cook</button>
+        <button class="uni-tab" data-tab="shopping" onclick="switchDetailTab('shopping')">Shop</button>
+        <button class="uni-tab" data-tab="print" onclick="switchDetailTab('print')">Print</button>
       </div>
       <div class="uni-mid-icons">
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn" onclick="navToRecipeManager()" title="Recipe Manager">
             <img src="/icons/recipes-v2.png" alt="Recipe Manager">
           </button>
+          <span class="uni-mid-label">Recipes</span>
         </div>
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn" onclick="navToIngredientsManager()" title="Ingredients Manager">
             <img src="/icons/ingredients-v2.png" alt="Ingredients Manager">
           </button>
+          <span class="uni-mid-label">Ingredients</span>
         </div>
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn timers-clock-btn" onclick="toggleTimersPanel(event)" title="Timers">
             <img src="/icons/timer-v2.png" alt="Timers">
             <span class="uni-mid-badge timers-badge hidden">0</span>
           </button>
+          <span class="uni-mid-label timers-mid-label">Timers</span>
         </div>
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn" onclick="navToSettings()" title="Settings">
             <img src="/icons/settings-v2.png" alt="Settings">
           </button>
+          <span class="uni-mid-label">Settings</span>
         </div>
       </div>
       <div class="uni-close-wrap">
@@ -1100,6 +1202,11 @@
         <div class="detail-info-card"><div class="detail-info-label">Equipment</div><div id="detailEquipment" class="detail-info-value"></div></div>
         <div class="detail-info-card"><div class="detail-info-label">Prep Time</div><div id="detailPrepTime" class="detail-info-value"></div></div>
         <div class="detail-info-card"><div class="detail-info-label">Servings</div><div id="detailServings" class="detail-info-value"></div></div>
+      </div>
+
+      <div class="detail-actions">
+        <button type="button" class="primary" onclick="switchDetailTab('cooking')">Start cooking</button>
+        <button type="button" class="secondary" onclick="switchDetailTab('shopping')">Shopping list</button>
       </div>
 
       <h2 class="detail-section-title">Ingredients</h2>
@@ -1152,7 +1259,7 @@
       <div class="shopping-toolbar">
         <button type="button" id="shoppingSortBtn" class="shopping-sort-toggle" onclick="toggleShoppingSort()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M6 12h12M10 18h4"/></svg>
-          Sort by Type
+          Group by type
         </button>
       </div>
       <div id="shoppingList"></div>
@@ -1161,12 +1268,14 @@
     <!-- TAB: COOKING MODE -->
     <div id="detailTabCooking" class="detail-body hidden" style="max-width: 660px;">
       <div class="cooking-content-col">
+        <div id="cookingTimersStrip" class="cook-timers"></div>
         <div id="cookingPrevPeek" class="cooking-peek"></div>
         <div class="cooking-current" id="cookingCurrentCard">
           <div id="cookingStepBadge" class="cooking-step-badge"></div>
           <div id="cookingStepPhoto" class="cooking-step-photo hidden"></div>
           <div id="cookingIngUsed" class="cooking-ing-used"></div>
           <div id="cookingStepText" class="cooking-step-text"></div>
+          <div id="cookingTimerSuggest" class="cooking-timer-suggest"></div>
           <div class="cooking-nav">
             <button type="button" id="cookingPrevBtn" class="cooking-nav-btn" onclick="cookingPrevStep()">&larr; Previous</button>
             <span id="cookingNavCount" class="cooking-nav-count"></span>
@@ -1187,28 +1296,33 @@
         <button class="uni-home-btn" onclick="goToHomeGrid()" title="Home">
           <img src="/icons/home-v2.png" alt="Home">
         </button>
+        <span class="uni-mid-label">Home</span>
       </div>
       <div class="uni-mid-icons">
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn" onclick="navToRecipeManager()" title="Recipe Manager">
             <img src="/icons/recipes-v2.png" alt="Recipe Manager">
           </button>
+          <span class="uni-mid-label">Recipes</span>
         </div>
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn" onclick="navToIngredientsManager()" title="Ingredients Manager">
             <img src="/icons/ingredients-v2.png" alt="Ingredients Manager">
           </button>
+          <span class="uni-mid-label">Ingredients</span>
         </div>
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn timers-clock-btn" onclick="toggleTimersPanel(event)" title="Timers">
             <img src="/icons/timer-v2.png" alt="Timers">
             <span class="uni-mid-badge timers-badge hidden">0</span>
           </button>
+          <span class="uni-mid-label timers-mid-label">Timers</span>
         </div>
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn" onclick="navToSettings()" title="Settings">
             <img src="/icons/settings-v2.png" alt="Settings">
           </button>
+          <span class="uni-mid-label">Settings</span>
         </div>
       </div>
       <div class="uni-close-wrap">
@@ -1254,6 +1368,7 @@
         <button class="uni-home-btn" onclick="goHomeFromEditor()" title="Save &amp; Home">
           <img src="/icons/home-v2.png" alt="Home">
         </button>
+        <span class="uni-mid-label">Home</span>
       </div>
       <div class="uni-tabs">
         <button id="tabBtnDetails" onclick="switchEditorTab(1)" class="uni-tab active">1. Details</button>
@@ -1266,22 +1381,26 @@
           <button type="button" class="uni-mid-btn" onclick="navToRecipeManager()" title="Recipe Manager">
             <img src="/icons/recipes-v2.png" alt="Recipe Manager">
           </button>
+          <span class="uni-mid-label">Recipes</span>
         </div>
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn" onclick="navToIngredientsManager()" title="Ingredients Manager">
             <img src="/icons/ingredients-v2.png" alt="Ingredients Manager">
           </button>
+          <span class="uni-mid-label">Ingredients</span>
         </div>
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn timers-clock-btn" onclick="toggleTimersPanel(event)" title="Timers">
             <img src="/icons/timer-v2.png" alt="Timers">
             <span class="uni-mid-badge timers-badge hidden">0</span>
           </button>
+          <span class="uni-mid-label timers-mid-label">Timers</span>
         </div>
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn" onclick="navToSettings()" title="Settings">
             <img src="/icons/settings-v2.png" alt="Settings">
           </button>
+          <span class="uni-mid-label">Settings</span>
         </div>
       </div>
       <div class="uni-close-wrap">
@@ -1543,6 +1662,7 @@
         <button class="uni-home-btn" onclick="goToHomeGrid()" title="Home">
           <img src="/icons/home-v2.png" alt="Home">
         </button>
+        <span class="uni-mid-label">Home</span>
       </div>
       <div class="uni-tabs">
         <button id="mgrTabBtn1" onclick="switchIngManagerTab(1)" class="uni-tab active">1. Add Ingredient</button>
@@ -1555,22 +1675,26 @@
           <button type="button" class="uni-mid-btn" onclick="navToRecipeManager()" title="Recipe Manager">
             <img src="/icons/recipes-v2.png" alt="Recipe Manager">
           </button>
+          <span class="uni-mid-label">Recipes</span>
         </div>
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn" onclick="navToIngredientsManager()" title="Ingredients Manager">
             <img src="/icons/ingredients-v2.png" alt="Ingredients Manager">
           </button>
+          <span class="uni-mid-label">Ingredients</span>
         </div>
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn timers-clock-btn" onclick="toggleTimersPanel(event)" title="Timers">
             <img src="/icons/timer-v2.png" alt="Timers">
             <span class="uni-mid-badge timers-badge hidden">0</span>
           </button>
+          <span class="uni-mid-label timers-mid-label">Timers</span>
         </div>
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn" onclick="navToSettings()" title="Settings">
             <img src="/icons/settings-v2.png" alt="Settings">
           </button>
+          <span class="uni-mid-label">Settings</span>
         </div>
       </div>
       <div class="uni-close-wrap">
@@ -1649,28 +1773,33 @@
         <button class="uni-home-btn" onclick="goToHomeGrid()" title="Home">
           <img src="/icons/home-v2.png" alt="Home">
         </button>
+        <span class="uni-mid-label">Home</span>
       </div>
       <div class="uni-mid-icons">
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn" onclick="navToRecipeManager()" title="Recipe Manager">
             <img src="/icons/recipes-v2.png" alt="Recipe Manager">
           </button>
+          <span class="uni-mid-label">Recipes</span>
         </div>
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn" onclick="navToIngredientsManager()" title="Ingredients Manager">
             <img src="/icons/ingredients-v2.png" alt="Ingredients Manager">
           </button>
+          <span class="uni-mid-label">Ingredients</span>
         </div>
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn timers-clock-btn" onclick="toggleTimersPanel(event)" title="Timers">
             <img src="/icons/timer-v2.png" alt="Timers">
             <span class="uni-mid-badge timers-badge hidden">0</span>
           </button>
+          <span class="uni-mid-label timers-mid-label">Timers</span>
         </div>
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn" onclick="navToSettings()" title="Settings">
             <img src="/icons/settings-v2.png" alt="Settings">
           </button>
+          <span class="uni-mid-label">Settings</span>
         </div>
       </div>
       <div class="uni-close-wrap">
@@ -1711,7 +1840,7 @@
         <button type="button" onclick="signOutUser()" class="bg-red-800 hover:bg-red-900 text-white font-bold px-4 py-2 rounded-lg text-xs uppercase tracking-wider shadow flex-shrink-0">Sign Out</button>
       </div>
 
-      <p class="text-sm text-amber-950/70 font-semibold text-center mt-4">More settings coming soon!</p>
+      <div class="settings-version">Version <span id="appVersionBadge"></span></div>
     </div>
   </div>
 
@@ -1722,28 +1851,33 @@
         <button class="uni-home-btn" onclick="goToHomeGrid()" title="Home">
           <img src="/icons/home-v2.png" alt="Home">
         </button>
+        <span class="uni-mid-label">Home</span>
       </div>
       <div class="uni-mid-icons">
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn" onclick="navToRecipeManager()" title="Recipe Manager">
             <img src="/icons/recipes-v2.png" alt="Recipe Manager">
           </button>
+          <span class="uni-mid-label">Recipes</span>
         </div>
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn" onclick="navToIngredientsManager()" title="Ingredients Manager">
             <img src="/icons/ingredients-v2.png" alt="Ingredients Manager">
           </button>
+          <span class="uni-mid-label">Ingredients</span>
         </div>
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn timers-clock-btn" onclick="toggleTimersPanel(event)" title="Timers">
             <img src="/icons/timer-v2.png" alt="Timers">
             <span class="uni-mid-badge timers-badge hidden">0</span>
           </button>
+          <span class="uni-mid-label timers-mid-label">Timers</span>
         </div>
         <div class="uni-mid-col">
           <button type="button" class="uni-mid-btn" onclick="navToSettings()" title="Settings">
             <img src="/icons/settings-v2.png" alt="Settings">
           </button>
+          <span class="uni-mid-label">Settings</span>
         </div>
       </div>
       <div class="uni-close-wrap">
@@ -1896,7 +2030,7 @@
     // phone/browser is actually showing the latest deployed version or a stale cached load.
     const APP_VERSION = 9;
 
-    const FOOD_FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'><rect width='400' height='300' fill='%23e2ccab'/><circle cx='200' cy='150' r='60' fill='%23a16630'/><path d='M150,150 Q200,100 250,150 Q200,200 150,150' fill='%235c2e10'/></svg>";
+    const FOOD_FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'><rect width='400' height='300' fill='%23ecdcb9'/><g fill='none' stroke='%239a7142' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'><path d='M130 140h140v60a26 26 0 0 1-26 26h-88a26 26 0 0 1-26-26z'/><path d='M112 140h176M180 122h40M105 160h25M270 160h25'/><path d='M170 100c-8-12 8-18 0-32M200 96c-8-12 8-18 0-32M230 100c-8-12 8-18 0-32'/></g></svg>";
 
     // Empty until getAppData() loads the real data from the spreadsheet — renderMainGrid() shows a
     // loading message rather than any placeholder recipes, so nothing fake ever flashes on screen.
@@ -1914,6 +2048,7 @@
     let currentEditorStep = 1;
     let mainSortMode = 'A-Z';
     let mainFavoritesOnly = false;
+    let mainCategoryFilter = '';
     let mainOwnershipFilter = 'all'; // 'all' | 'personal' | 'shared' | 'imported'
     let hubSortMode = 'A-Z';
 
@@ -2257,6 +2392,8 @@
       const query = document.getElementById('mainSearchInput').value.toLowerCase();
 
       let filtered = masterRecipes.filter(r => r.title.toLowerCase().includes(query));
+      renderMainChips();
+      if (mainCategoryFilter) filtered = filtered.filter(r => r.category === mainCategoryFilter);
       if (mainFavoritesOnly) filtered = filtered.filter(r => r.favorite);
       if (mainOwnershipFilter === 'personal') filtered = filtered.filter(r => !r.shared && !r.importedFrom);
       else if (mainOwnershipFilter === 'shared') filtered = filtered.filter(r => r.shared);
@@ -2286,6 +2423,28 @@
 
       container.innerHTML = filtered.map((r, idx) => createCardHTML(r, `openRecipeDetailView('${r.id}')`, true, null, idx, true)).join('');
       fitCardTitles(container);
+    }
+
+    // Category buttons above the recipes, built from the categories actually in use.
+    function renderMainChips() {
+      const used = [...new Set(masterRecipes.map(r => r.category).filter(Boolean))].sort();
+      if (mainCategoryFilter && !used.includes(mainCategoryFilter)) mainCategoryFilter = '';
+      const chip = (label, on, click, id) => `<button type="button" ${id ? `id="${id}"` : ''} class="sort-toggle${on ? ' active' : ''}" aria-pressed="${on}" onclick="${click}">${label}</button>`;
+      document.getElementById('mainChips').innerHTML =
+        chip('All', !mainCategoryFilter && !mainFavoritesOnly, 'showAllRecipes()') +
+        chip('&#9829; Favorites', mainFavoritesOnly, 'toggleMainFavoritesFilter()', 'mainFavoritesToggle') +
+        used.map(c => chip(esc(c), mainCategoryFilter === c, `setMainCategory(${jsArg(c)})`)).join('');
+    }
+
+    function setMainCategory(c) {
+      mainCategoryFilter = mainCategoryFilter === c ? '' : c;
+      renderMainGrid();
+    }
+
+    function showAllRecipes() {
+      mainCategoryFilter = '';
+      mainFavoritesOnly = false;
+      renderMainGrid();
     }
 
     function filterMainGrid() {
@@ -2323,6 +2482,26 @@
     }
     function jsArg(v) { return esc(JSON.stringify(String(v == null ? '' : v))); }
 
+    // 1.33 cups -> "1⅓ cups"; "Items" is left off; nothing is shown for an amount of 0.
+    const FRACTIONS = [[0.125, '⅛'], [0.25, '¼'], [0.333, '⅓'], [0.375, '⅜'], [0.5, '½'], [0.625, '⅝'], [0.667, '⅔'], [0.75, '¾'], [0.875, '⅞']];
+    function fmtAmount(qty, unit) {
+      let u = unit || '';
+      const n = Number(qty);
+      if (qty === '' || qty == null || !isFinite(n)) return `${qty || ''} ${u}`.trim();
+      if (n <= 0) return '';
+      let whole = Math.floor(n + 0.02), rest = n - whole, frac = '';
+      if (rest > 0.02) {
+        const hit = FRACTIONS.find(f => Math.abs(rest - f[0]) <= 0.02);
+        if (hit) frac = hit[1];
+        else if (rest > 0.98) whole += 1;
+        else { whole = Math.round(n * 100) / 100; }
+      }
+      const amount = frac ? (whole ? whole + frac : frac) : String(whole);
+      if (String(u).toLowerCase() === 'items') u = '';
+      else if (n <= 1) u = String(u).replace(/^(cup|can|jar)s$/i, '$1');
+      return `${amount} ${u}`.trim();
+    }
+
     function createCardHTML(recipe, onclickHandler, isLazy = false, deleteHandler = null, index = 0, showPinBtn = false) {
       const imgSrc = recipe.mainPicture && recipe.mainPicture.trim() !== '' ? recipe.mainPicture : FOOD_FALLBACK_SVG;
       const loadingAttr = isLazy ? 'loading="lazy"' : '';
@@ -2336,7 +2515,7 @@
             ${recipe.favorite ? `<div class="card-badge" title="Favorite"><svg width="13" height="13" viewBox="0 0 24 24" fill="#c0392b" stroke="#c0392b" stroke-width="1.5"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg></div>` : ''}
             ${recipe.shared ? `<div class="card-badge" title="Shared"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#4a280e" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.6" x2="15.4" y2="6.4"/><line x1="8.6" y1="13.4" x2="15.4" y2="17.6"/></svg></div>` : (recipe.importedFrom ? `<div class="card-badge" title="Imported"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#4a280e" stroke-width="2"><path d="M12 3v10m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div>` : '')}
           </div>
-          <img src="${CARD_BG_URL}" class="card-bg-img" alt="Card Graphic" ${loadingAttr}>
+          <img src="${CARD_BG_URL}" class="card-bg-img" alt="">
           <div class="card-content">
             
             <div class="food-photo-frame">
@@ -2347,11 +2526,11 @@
               <img src="${esc(imgSrc)}" onerror="this.onerror=null;this.src=FOOD_FALLBACK_SVG" class="w-full h-full object-cover" alt="${esc(recipe.title)}" ${loadingAttr}>
             </div>
 
-            <div class="pt-2 text-center">
-              <h3 class="font-black font-title text-base text-[#2b1707] card-title-fit px-1">${esc(recipe.title)}</h3>
-              <div class="flex justify-around items-center text-xs font-bold text-amber-950/80 pt-1 border-t border-amber-900/15 mt-1">
-                <span>⏱️ ${esc(recipe.prepTime || 'N/A')}</span>
-                <span>🍽️ ${esc(recipe.servings || 'N/A')}</span>
+            <div class="card-text text-center">
+              <h3 class="font-black font-title text-[#2b1707] card-title-fit px-1">${esc(recipe.title)}</h3>
+              <div class="card-meta">
+                ${recipe.prepTime ? `<span>⏱️ ${esc(recipe.prepTime)}</span>` : ''}
+                ${recipe.servings ? `<span>🍽️ ${esc(recipe.servings)}</span>` : ''}
               </div>
             </div>
 
@@ -2387,7 +2566,7 @@
 
       currentDetailRecipe = recipe;
       shoppingCheckedItems = new Set();
-      shoppingSortByType = false;
+      shoppingSortByType = true;
       cookingStepIndex = 0;
 
       renderDetailRecipeTab();
@@ -2395,7 +2574,7 @@
       renderShoppingList();
       renderCookingStep();
 
-      document.getElementById('shoppingSortBtn').classList.remove('active');
+      document.getElementById('shoppingSortBtn').classList.add('active');
       switchDetailTab('recipe');
 
       const view = document.getElementById('recipeDetailView');
@@ -2532,10 +2711,6 @@
         // The rail was built while #detailTabCooking was display:none (clientHeight 0), so its
         // snap padding couldn't be measured then -- redo it now that it's actually visible, and
         // make sure the active dot is centered (also 0-height-blocked until now).
-        requestAnimationFrame(function() {
-          setupCookingRailSnapPadding();
-          updateCookingRailActiveDot(true);
-        });
       } else {
         releaseWakeLock();
       }
@@ -2627,7 +2802,7 @@
         ingEl.innerHTML = recipe.ingredients.map(ing => `
           <li class="detail-ing-row">
             <span class="ing-name">${esc(ing.name)}${ing.note ? `<div class="text-amber-900/60 italic" style="font-size:11px;">${esc(ing.note)}</div>` : ''}</span>
-            <span class="ing-qty">${esc(ing.qty)} ${esc(ing.unit)}</span>
+            <span class="ing-qty">${esc(fmtAmount(ing.qty, ing.unit))}</span>
           </li>
         `).join('');
       } else {
@@ -2681,7 +2856,7 @@
 
       const ingEl = document.getElementById('printIngredientsList');
       ingEl.innerHTML = (recipe.ingredients && recipe.ingredients.length > 0)
-        ? recipe.ingredients.map(ing => `<li class="print-ing-row"><span>${esc(ing.name)}${ing.note ? ` <em>(${esc(ing.note)})</em>` : ''}</span><span>${esc(ing.qty)} ${esc(ing.unit)}</span></li>`).join('')
+        ? recipe.ingredients.map(ing => `<li class="print-ing-row"><span>${esc(ing.name)}${ing.note ? ` <em>(${esc(ing.note)})</em>` : ''}</span><span>${esc(fmtAmount(ing.qty, ing.unit))}</span></li>`).join('')
         : `<li>No ingredients specified.</li>`;
 
       const stepsEl = document.getElementById('printStepsList');
@@ -2749,8 +2924,8 @@
             ${isChecked ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fdf8ef" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>' : ''}
           </div>
           <div class="shopping-item-name">${esc(item.name)}${item.note ? `<div class="text-amber-900/60 italic" style="font-size:11px;">${esc(item.note)}</div>` : ''}</div>
-          ${item.category ? `<div class="shopping-item-tag">${esc(SHOPPING_CATEGORY_LABELS[item.category] || item.category)}</div>` : ''}
-          <div class="shopping-item-qty">${esc(item.qty)} ${esc(item.unit)}</div>
+          ${item.category && !shoppingSortByType ? `<div class="shopping-item-tag">${esc(SHOPPING_CATEGORY_LABELS[item.category] || item.category)}</div>` : ''}
+          <div class="shopping-item-qty">${esc(fmtAmount(item.qty, item.unit))}</div>
         </div>
       `;
     }
@@ -2772,11 +2947,12 @@
       const unchecked = items.filter(i => !shoppingCheckedItems.has(i.name));
       const checked = items.filter(i => shoppingCheckedItems.has(i.name));
 
-      let html = '';
+      let html = `<div class="shopping-progress"><div style="width:${Math.round(100 * checked.length / items.length)}%"></div></div>
+        <div class="shopping-count">${checked.length} of ${items.length} in the cart</div>`;
       if (shoppingSortByType) {
         const grouped = {};
         unchecked.forEach(item => {
-          const key = item.category || '';
+          const key = SHOPPING_CATEGORY_ORDER.includes(item.category) ? item.category : '';
           if (!grouped[key]) grouped[key] = [];
           grouped[key].push(item);
         });
@@ -2813,6 +2989,7 @@
         document.getElementById('cookingStepPhoto').innerHTML = '';
         document.getElementById('cookingIngUsed').innerHTML = '';
         document.getElementById('cookingStepText').innerText = 'No steps specified for this recipe.';
+        document.getElementById('cookingTimerSuggest').innerHTML = '';
         document.getElementById('cookingNavCount').innerText = '';
         document.getElementById('cookingPrevBtn').disabled = true;
         document.getElementById('cookingNextBtn').disabled = true;
@@ -2827,7 +3004,7 @@
       const current = steps[cookingStepIndex];
 
       buildCookingRailIfNeeded(recipe, steps);
-      updateCookingRailActiveDot(!skipRailScroll);
+      updateCookingRailActiveDot();
 
       prevEl.innerHTML = cookingStepIndex > 0
         ? `<span class="cooking-peek-label">Step ${cookingStepIndex}</span>${esc(steps[cookingStepIndex - 1].text)}`
@@ -2863,11 +3040,11 @@
           // fall back to the recipe's total amount for those so it's not blank.
           if (typeof item === 'string') {
             const fullIng = (recipe.ingredients || []).find(i => i.name.toLowerCase() === item.toLowerCase());
-            const qtyLabel = fullIng ? `${fullIng.qty} ${fullIng.unit}` : '';
+            const qtyLabel = fullIng ? fmtAmount(fullIng.qty, fullIng.unit) : '';
             return `<span class="cooking-ing-chip">${esc(item)}${qtyLabel ? ' &middot; ' + esc(qtyLabel) : ''}</span>`;
           }
           const hasQty = item.qty !== '' && item.qty !== undefined && item.qty !== null && Number(item.qty) > 0;
-          const qtyLabel = hasQty ? `${item.qty} ${item.unit || ''}`.trim() : '';
+          const qtyLabel = hasQty ? fmtAmount(item.qty, item.unit) : '';
           return `<span class="cooking-ing-chip">${esc(item.name)}${qtyLabel ? ' &middot; ' + esc(qtyLabel) : ''}</span>`;
         }).join('');
       } else {
@@ -2875,6 +3052,7 @@
       }
 
       document.getElementById('cookingStepText').innerText = current.text;
+      renderStepTimerButtons(current.text);
       document.getElementById('cookingNavCount').innerText = `Step ${cookingStepIndex + 1} / ${steps.length}`;
       document.getElementById('cookingPrevBtn').disabled = cookingStepIndex === 0;
       document.getElementById('cookingNextBtn').disabled = cookingStepIndex === steps.length - 1;
@@ -2886,6 +3064,64 @@
         card.classList.add(direction === 'next' ? 'step-slide-next' : 'step-slide-prev');
       }
     }
+
+    // "Simmer for 10 minutes" gets a one-tap "Start 10 min timer" button. A range uses the lower number.
+    function renderStepTimerButtons(text) {
+      const found = [];
+      const re = /(\d+(?:\.\d+)?)(?:\s*(?:-|–|to)\s*\d+(?:\.\d+)?)?[\s-]*(hours?|hrs?|minutes?|mins?|seconds?|secs?)\b/gi;
+      let m;
+      while ((m = re.exec(text || '')) && found.length < 3) {
+        const unit = m[2][0].toLowerCase();
+        const seconds = Math.round(Number(m[1]) * (unit === 'h' ? 3600 : unit === 'm' ? 60 : 1));
+        if (seconds > 0 && !found.some(f => f.seconds === seconds)) found.push({ seconds, label: `${m[1]} ${unit === 'h' ? 'hr' : unit === 'm' ? 'min' : 'sec'}` });
+      }
+      document.getElementById('cookingTimerSuggest').innerHTML = found.map(f =>
+        `<button type="button" onclick="startStepTimer(${f.seconds})">⏱️ Start ${f.label} timer</button>`).join('');
+    }
+
+    function startStepTimer(seconds) {
+      const id = createTimerId();
+      cookingTimers[id] = { id, name: `Step ${cookingStepIndex + 1}`, remaining: 0, state: 'idle' };
+      beginTimer(id, seconds);
+    }
+
+    // Running timers, shown right on the cooking screen. Only the time text changes each second,
+    // so a tap on a button is never lost to a redraw.
+    let cookTimersShown = '';
+    function renderCookTimers() {
+      const strip = document.getElementById('cookingTimersStrip');
+      const list = Object.values(cookingTimers).filter(t => t.state !== 'edit');
+      const key = list.map(t => t.id + t.state).join();
+      if (key !== cookTimersShown) {
+        cookTimersShown = key;
+        strip.innerHTML = list.map(t => `<div class="cook-timer ${t.state}" data-id="${t.id}">
+            <span>${esc(t.name)}${t.state === 'paused' ? ' (paused)' : ''}</span><time></time>
+            <button type="button" onclick="removeTimer(${t.id})" aria-label="Stop ${esc(t.name)}">&times;</button>
+          </div>`).join('');
+      }
+      list.forEach(t => {
+        const el = strip.querySelector(`[data-id="${t.id}"] time`);
+        if (el) el.textContent = t.state === 'done' ? "Time's up!" : formatTimerTime(t.remaining);
+      });
+    }
+
+    // Tap an ingredient on the recipe page to cross it off as you gather it.
+    document.addEventListener('click', e => {
+      const row = e.target.closest('#detailIngredientsList .detail-ing-row');
+      if (row) row.classList.toggle('used');
+    });
+
+    // Swipe the step card left or right to move between steps.
+    let cookSwipe = null;
+    document.addEventListener('touchstart', e => {
+      cookSwipe = e.target.closest('#cookingCurrentCard') ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+    }, { passive: true });
+    document.addEventListener('touchend', e => {
+      if (!cookSwipe) return;
+      const dx = e.changedTouches[0].clientX - cookSwipe.x, dy = e.changedTouches[0].clientY - cookSwipe.y;
+      cookSwipe = null;
+      if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8) (dx < 0 ? cookingNextStep : cookingPrevStep)();
+    }, { passive: true });
 
     function cookingPrevStep() {
       if (cookingStepIndex > 0) { cookingStepIndex--; renderCookingStep('prev'); }
@@ -2909,39 +3145,15 @@
       const railEl = document.getElementById('cookingStepRail');
       railEl.innerHTML = steps.map((s, i) => `<div class="cooking-step-dot">${i + 1}</div>`).join('');
       cookingRailBuiltForRecipeId = key;
-      // Only takes effect if the tab is already visible (needs real layout to size the padding --
-      // a no-op otherwise). switchDetailTab re-runs this once the tab actually becomes visible,
-      // since #detailTabCooking is display:none (0 height) until then.
-      setupCookingRailSnapPadding();
     }
 
-    // Classic picker-wheel technique: padding the scroll container by half its own height (minus
-    // half a dot) lets the very first and last numbers also reach the vertical center, and makes
-    // scrollTop line up 1:1 with step index.
-    function setupCookingRailSnapPadding() {
-      const rail = document.getElementById('cookingStepRail');
-      const firstDot = rail && rail.querySelector('.cooking-step-dot');
-      if (!rail || !firstDot || rail.clientHeight === 0) return;
-      const pad = Math.max(0, (rail.clientHeight - firstDot.offsetHeight) / 2);
-      rail.style.paddingTop = pad + 'px';
-      rail.style.paddingBottom = pad + 'px';
-    }
-
-    function updateCookingRailActiveDot(autoCenter) {
+    function updateCookingRailActiveDot() {
       const rail = document.getElementById('cookingStepRail');
       if (!rail) return;
-      const prevActive = rail.querySelector('.cooking-step-dot.active');
-      if (prevActive) prevActive.classList.remove('active');
-      const newActive = rail.children[cookingStepIndex];
-      if (!newActive) return;
-      newActive.classList.add('active');
-      // A plain scrollTop assignment, scoped to the rail alone -- deliberately not
-      // scrollIntoView(), which can also scroll ancestor containers (#recipeDetailView scrolls
-      // too) and was what made the whole page visibly jump. scroll-behavior:smooth on the rail
-      // animates this the same way scrollIntoView would have.
-      if (autoCenter) {
-        rail.scrollTop = newActive.offsetTop + newActive.offsetHeight / 2 - rail.clientHeight / 2;
-      }
+      [...rail.children].forEach((dot, i) => {
+        dot.classList.toggle('active', i === cookingStepIndex);
+        dot.classList.toggle('done', i < cookingStepIndex);
+      });
     }
 
     // Scrolling the rail only browses the numbers; the step changes on a tap or Previous/Next.
@@ -3086,6 +3298,7 @@
     // Reflects timer count/state on the clock icon in every toolbar at once (only one is visible
     // at a time, but all instances share the same classes).
     function renderTimersBadge() {
+      renderCookTimers();
       const ids = Object.keys(cookingTimers);
       const count = ids.length;
       const anyDone = ids.some(id => cookingTimers[id].state === 'done');
@@ -3687,7 +3900,7 @@
       const enterDelay = Math.min(index, 16) * 35;
       return `
         <div onclick="openSharedRecipePreview(${jsArg(shared.sharedId)})" class="card-container" style="animation-delay: ${enterDelay}ms">
-          <img src="${CARD_BG_URL}" class="card-bg-img" alt="Card Graphic">
+          <img src="${CARD_BG_URL}" class="card-bg-img" alt="">
           <div class="card-content">
             <div class="food-photo-frame">
               <div class="tape-corner tape-tl"></div>
@@ -3727,7 +3940,7 @@
       isViewingSharedPreview = true;
       currentDetailRecipe = Object.assign({}, shared, { id: shared.sharedId });
       shoppingCheckedItems = new Set();
-      shoppingSortByType = false;
+      shoppingSortByType = true;
       cookingStepIndex = 0;
 
       renderDetailRecipeTab();
@@ -3735,7 +3948,7 @@
       renderShoppingList();
       renderCookingStep();
 
-      document.getElementById('shoppingSortBtn').classList.remove('active');
+      document.getElementById('shoppingSortBtn').classList.add('active');
       switchDetailTab('recipe');
 
       const view = document.getElementById('recipeDetailView');
@@ -5238,8 +5451,7 @@
         if (typeof i === 'string') return esc(i);
         const hasQty = i.qty !== '' && i.qty !== undefined && i.qty !== null && Number(i.qty) > 0;
         if (!hasQty) return esc(i.name);
-        const unitPart = i.unit ? ` ${i.unit}` : '';
-        return esc(`${i.name} (${i.qty}${unitPart})`);
+        return esc(`${i.name} (${fmtAmount(i.qty, i.unit)})`);
       }).join(', ');
     }
 
@@ -5733,6 +5945,5 @@
   <!-- Version badge, always on top of every screen (including the sign-in screen) so it's easy to
        confirm a phone/browser is actually showing the latest deploy and not a stale cached load.
        Text is filled in by window.onload from APP_VERSION above. -->
-  <div id="appVersionBadge" style="position:fixed; bottom:4px; right:8px; z-index:9999; font-size:10px; font-weight:700; color:#8a7256; background:rgba(253,248,239,0.85); padding:1px 6px; border-radius:999px; pointer-events:none;"></div>
 </body>
 </html>
