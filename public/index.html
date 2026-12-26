@@ -962,10 +962,6 @@
 
     /* Cooking */
     #detailTabCooking:not(.hidden) { flex-direction: column; align-items: stretch; gap: 12px; padding-top: 12px; padding-bottom: 100px; }
-    .cooking-step-rail { order: -1; display: flex; flex-direction: row; flex-wrap: wrap; gap: 5px; height: auto; width: 100%; padding: 0 !important; overflow: visible; background: none; border: 0; box-shadow: none; scroll-snap-type: none; }
-    .cooking-step-rail .cooking-step-dot { flex: 1 1 34px; width: auto; height: 34px; margin: 0; border-radius: 9px; transform: none; opacity: 1; }
-    .cooking-step-rail .cooking-step-dot.done { background: #e4cfa4; }
-    .cooking-step-rail .cooking-step-dot.active { background: #4a280e; color: #fdf8ef; transform: none; }
     .cooking-current { padding: 18px 16px; }
     .cooking-step-text { font-size: 22px; line-height: 1.45; text-align: left; }
     .cooking-ing-used { justify-content: flex-start; gap: 6px; }
@@ -986,8 +982,6 @@
     .cooking-nav-count { display: none; }
     .cooking-nav-btn { display: flex; align-items: center; justify-content: center; }
 
-    .add-fab { position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 20; display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 0 20px; border-radius: 99px; border: 2px solid #fdf8ef; background: #4a280e; color: #fdf8ef; font-weight: 800; font-size: 14px; box-shadow: 0 6px 16px rgba(50,30,5,0.35); }
-    #mainCardsGrid { padding-bottom: 60px; }
 
     .detail-ing-row { cursor: pointer; }
     .detail-ing-row.used { opacity: 0.45; text-decoration: line-through; }
@@ -995,6 +989,73 @@
     @keyframes timer-flash { 50% { opacity: 0.6; } }
 
     .settings-version { text-align: center; font-size: 12px; font-weight: 700; color: #8a7256; margin-top: 18px; }
+    /* ====== Recipe-card look with a wooden bottom menu ====== */
+    body.linen-bg, .fixed.linen-bg { background: radial-gradient(circle at 50% 0, #fbf6ea, #efe3c6) fixed !important; }
+    .wood-light { background: #d9a86c url('/img/wood-light.jpg') center/cover; }
+    .wood-dark { background: #6b4326 url('/img/wood-dark.jpg') center/cover; color: #fff4dc; }
+    .wood-light, .wood-dark { box-shadow: inset 0 2px 1px rgba(255,235,200,.55), inset 0 -4px 3px rgba(60,30,5,.45), 0 4px 8px rgba(50,25,0,.3); }
+
+    #bottomNav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; display: flex; justify-content: space-around; align-items: center; height: calc(82px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); border-radius: 20px 20px 0 0; background: #b07642 url('/img/wood-mid.jpg') center/cover; box-shadow: inset 0 2px 1px rgba(255,235,200,.55), 0 -3px 12px rgba(50,25,0,.3); }
+    #bottomNav.hidden { display: none; }
+    #bottomNav .uni-mid-col { min-width: 64px; position: relative; }
+    #bottomNav button.nav-item { display: flex; flex-direction: column; align-items: center; min-width: 64px; padding: 4px 0; border-radius: 14px; border: 0; background: none; color: #fff6e4; font-weight: 800; font-size: 11px; text-shadow: 0 1px 3px #3a1c05; cursor: pointer; }
+    #bottomNav button.nav-item.on { background: rgba(255,240,205,.28); }
+    #bottomNav img { width: 44px; height: 44px; object-fit: contain; }
+    #bottomNav .nav-add-circle { width: 68px; height: 68px; margin-top: -36px; border-radius: 50%; border: 4px solid #f4ecd9; display: flex; align-items: center; justify-content: center; font-size: 42px; line-height: 1; color: #4a280e; text-shadow: none; }
+    #bottomNav .uni-mid-label { display: block; color: #fff6e4; font-size: 11px; text-transform: none; text-align: center; }
+    #bottomNav .uni-mid-badge { position: absolute; top: 0; right: 6px; }
+    #bottomNav .timers-panel { top: auto; bottom: 100%; right: -76px; margin: 0 0 14px; text-shadow: none; color: #2b1707; }
+
+    body.has-bottom-nav { padding-bottom: 110px; }
+    body.has-bottom-nav .fixed > .detail-body { padding-bottom: 120px; }
+
+    #addSheet { position: fixed; inset: 0; z-index: 52; background: rgba(40,20,0,.55); display: flex; align-items: flex-end; }
+    #addSheet.hidden { display: none; }
+    #addSheet > div { width: 100%; max-width: 520px; margin: 0 auto; background: #fbf5e6; border-radius: 24px 24px 0 0; padding: 18px 16px calc(22px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+    #addSheet h2 { text-align: center; font-size: 19px; }
+    #addSheet button { min-height: 56px; border-radius: 14px; font-weight: 800; font-size: 15px; border: 0; }
+    #addSheet button.plain { background: #fffaf0; border: 2px solid #dcc295; color: #4a280e; }
+    #addSheet button.hidden { display: none; }
+
+    /* Top bar: only what each screen still needs */
+    .uni-toolbar .uni-home, .uni-toolbar .uni-mid-icons { display: none; }
+    body > .max-w-6xl > .uni-toolbar, #recipeManagerHubModal > .uni-toolbar, #settingsComingSoonModal > .uni-toolbar, #browseSharedView > .uni-toolbar { display: none; }
+    #ingredientsManagerModal .uni-close-wrap { display: none; }
+    #recipeDetailView > .uni-toolbar .uni-mid-icons { display: flex; }
+    #recipeDetailView > .uni-toolbar .uni-mid-col:not(:nth-child(3)) { display: none; }
+    #recipeDetailView > .uni-toolbar .uni-close-wrap { order: -1; }
+    #recipeDetailView > .uni-toolbar .uni-mid-icons { order: 1; margin-left: auto; flex: 0 0 auto; width: auto; }
+    #recipeDetailView > .uni-toolbar .uni-tabs { order: 2; flex-basis: 100%; }
+    .uni-recipe-name { flex: 1; min-width: 0; text-align: center; font-size: 17px; line-height: 1.2; color: #2b1707; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+    /* Home: taped recipe cards */
+    header .home-title { padding-top: 8px; }
+    .search-toolbar { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+    .search-input { border-radius: 30px !important; border: 2px solid #d6bd8e !important; padding: 0.7rem 1.1rem !important; }
+    .select-row { display: flex; justify-content: flex-end; }
+    .select-row select { min-height: 32px; border: 0; background: transparent; font-size: 0.74rem; padding: 0 4px; color: #7a5a32; }
+    #mainCardsGrid { gap: 20px 14px; padding: 8px 2px 0; }
+    .card-container { background: #fffdf6; border: 0; border-radius: 3px; box-shadow: 0 6px 14px rgba(70,40,5,.2); rotate: -1.2deg; }
+    .card-container:nth-child(even) { rotate: 1.1deg; }
+    .card-container::before { content: ''; position: absolute; top: -8px; left: 50%; width: 70px; height: 18px; margin-left: -35px; background: rgba(214,188,130,.8); rotate: -3deg; z-index: 15; pointer-events: none; }
+    .card-container .tape-corner { display: none; }
+    .card-content .food-photo-frame { border-radius: 2px; }
+    .card-meta { font-family: 'Caveat', cursive; font-size: 1.05rem; color: #8a5718; }
+    #detailTabRecipe .detail-edit { display: block; margin: -16px auto 22px; padding: 10px 14px; background: none; border: 0; color: #7a5a32; font-weight: 800; font-size: 13px; text-decoration: underline; }
+    #detailTabRecipe .detail-edit.hidden { display: none; }
+    .detail-actions .primary { border: 0; background: #6b4326 url('/img/wood-dark.jpg') center/cover; box-shadow: inset 0 2px 1px rgba(255,235,200,.4), 0 4px 8px rgba(50,25,0,.3); }
+
+    /* Cooking: steps run down the side. Scrolling them only browses; a tap changes the step. */
+    #detailTabCooking:not(.hidden) { flex-direction: row; align-items: flex-start; gap: 8px; padding-left: 10px; padding-right: 8px; }
+    #detailTabCooking .cooking-content-col { flex: 1; min-width: 0; }
+    .cooking-step-rail { order: 1; position: sticky; top: var(--rail-top, 120px); flex: 0 0 54px; width: 54px; flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 9px; height: calc(100vh - var(--rail-top, 120px) - 92px); overflow-y: auto; overscroll-behavior: contain; padding: 12px 0 !important; border-radius: 28px; background: #b07642 url('/img/wood-mid.jpg') center/cover; box-shadow: inset 0 2px 4px rgba(50,25,0,.45); scrollbar-width: none; }
+    .cooking-step-rail .cooking-step-dot { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 50%; border: 0; background: #fdf6e6; color: #4a280e; }
+    .cooking-step-rail .cooking-step-dot.done { background: #e2c796; }
+    .cooking-step-rail .cooking-step-dot.active { flex-basis: 46px; width: 46px; height: 46px; background: #4a280e; color: #fff; border: 3px solid #fdf6e6; font-size: 16px; }
+    .cooking-step-text { font-size: 21px; }
+    .cooking-nav { background: none; border: 0; }
+    .cooking-nav-btn { border: 0; border-radius: 16px; font-family: 'Cinzel', serif; font-weight: 900; font-size: 17px; color: #3a1c05; background: #d9a86c url('/img/wood-light.jpg') center/cover !important; box-shadow: inset 0 2px 1px rgba(255,235,200,.55), inset 0 -4px 3px rgba(60,30,5,.45), 0 4px 8px rgba(50,25,0,.3); }
+    #cookingNextBtn { color: #fff4dc; background-image: url('/img/wood-dark.jpg') !important; background-color: #6b4326 !important; }
   }
   </style>
 </head>
@@ -1095,10 +1156,7 @@
 
     <main class="max-w-6xl mx-auto pt-1">
       <div class="text-center mb-4 px-2">
-        <div class="toolbar-row">
-          <button onclick="openRecipeManagerHub()" class="graphic-nav-btn btn-recipe-manager" title="Recipe Manager">
-            <img src="https://drive.google.com/thumbnail?id=13sSZFOvLevBPv00Jm_mY9hma4Rr6Jj65&sz=w960" alt="Recipe Manager" loading="eager">
-          </button>
+        <div>
 
           <div class="search-toolbar">
             <input type="text" id="mainSearchInput" oninput="filterMainGrid()" placeholder="Search recipes..." class="search-input">
@@ -1113,13 +1171,9 @@
             </div>
           </div>
 
-          <button onclick="openIngredientsManager()" class="graphic-nav-btn btn-ingredients-manager" title="Ingredients Manager">
-            <img src="https://drive.google.com/thumbnail?id=1s4QwM-l7AfyYyarXUm61RdkeVqZOEdcH&sz=w960" alt="Ingredients Manager" loading="eager">
-          </button>
         </div>
       </div>
 
-      <button type="button" class="add-fab" onclick="startNewRecipeForm()"><span aria-hidden="true" style="font-size:22px;line-height:1">+</span> Add recipe</button>
       <div id="mainCardsGrid" class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-8">
       </div>
     </main>
@@ -1136,6 +1190,7 @@
         </button>
         <span class="uni-mid-label">Home</span>
       </div>
+      <div class="uni-recipe-name font-title font-black" id="detailBarTitle"></div>
       <div class="uni-tabs">
         <button class="uni-tab" data-tab="recipe" onclick="switchDetailTab('recipe')">Recipe</button>
         <button class="uni-tab" data-tab="cooking" onclick="switchDetailTab('cooking')">Cook</button>
@@ -1208,6 +1263,8 @@
         <button type="button" class="primary" onclick="switchDetailTab('cooking')">Start cooking</button>
         <button type="button" class="secondary" onclick="switchDetailTab('shopping')">Shopping list</button>
       </div>
+
+      <button type="button" id="detailEditBtn" class="detail-edit" onclick="editCurrentRecipe()">Edit this recipe</button>
 
       <h2 class="detail-section-title">Ingredients</h2>
       <ul id="detailIngredientsList" class="detail-ing-grid"></ul>
@@ -2023,6 +2080,31 @@
 
   <!-- ================= TIMERS PANEL (shared singleton, relocated by JS to whichever toolbar's
        clock icon was tapped — see toggleTimersPanel()) ================= -->
+  <!-- ================= BOTTOM MENU ================= -->
+  <nav id="bottomNav" class="hidden" aria-label="Main menu">
+    <button type="button" class="nav-item" data-nav="home" onclick="navHome()"><img src="/icons/home-v2.png" alt="">Home</button>
+    <button type="button" class="nav-item" data-nav="pantry" onclick="navToIngredientsManager()"><img src="/icons/ingredients-v2.png" alt="">Pantry</button>
+    <button type="button" class="nav-item" data-nav="add" onclick="openAddSheet()"><span class="nav-add-circle wood-light" aria-hidden="true">+</span>Add</button>
+    <div class="uni-mid-col">
+      <button type="button" class="nav-item timers-clock-btn" onclick="toggleTimersPanel(event)">
+        <img src="/icons/timer-v2.png" alt=""><span class="uni-mid-badge timers-badge hidden">0</span>
+        <span class="uni-mid-label timers-mid-label">Timers</span>
+      </button>
+    </div>
+    <button type="button" class="nav-item" data-nav="settings" onclick="navToSettings()"><img src="/icons/settings-v2.png" alt="">Settings</button>
+  </nav>
+
+  <div id="addSheet" class="hidden" onclick="if (event.target === this) closeAddSheet()">
+    <div role="dialog" aria-label="Add a recipe">
+      <h2 class="font-title font-black">Add a recipe</h2>
+      <button type="button" class="wood-dark" onclick="addChoice(startNewRecipeForm)">Write it myself</button>
+      <button type="button" class="plain" id="addSheetImport" onclick="addChoice(openSmartImportModal)">Smart Import from text</button>
+      <button type="button" class="plain" onclick="addChoice(openBrowseSharedView)">Browse shared recipes</button>
+      <button type="button" class="plain" onclick="addChoice(openRecipeManagerHub)">Edit or delete my recipes</button>
+      <button type="button" class="plain" onclick="closeAddSheet()">Cancel</button>
+    </div>
+  </div>
+
   <div id="timersPanelDropdown" class="timers-panel hidden" onclick="event.stopPropagation()"></div>
 
   <script>
@@ -2473,7 +2555,6 @@
       renderMainGrid();
     }
 
-    const CARD_BG_URL = "https://i.imgur.com/cJbB04a.png";
 
     // Recipe text can come from other people (shared recipes) or pasted imports. Anything put into
     // innerHTML goes through esc(); anything passed to an inline onclick goes through jsArg().
@@ -2515,7 +2596,6 @@
             ${recipe.favorite ? `<div class="card-badge" title="Favorite"><svg width="13" height="13" viewBox="0 0 24 24" fill="#c0392b" stroke="#c0392b" stroke-width="1.5"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg></div>` : ''}
             ${recipe.shared ? `<div class="card-badge" title="Shared"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#4a280e" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.6" x2="15.4" y2="6.4"/><line x1="8.6" y1="13.4" x2="15.4" y2="17.6"/></svg></div>` : (recipe.importedFrom ? `<div class="card-badge" title="Imported"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#4a280e" stroke-width="2"><path d="M12 3v10m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div>` : '')}
           </div>
-          <img src="${CARD_BG_URL}" class="card-bg-img" alt="">
           <div class="card-content">
             
             <div class="food-photo-frame">
@@ -3147,6 +3227,44 @@
       cookingRailBuiltForRecipeId = key;
     }
 
+    // ---- Bottom menu ----
+    function navHome() { closeAddSheet(); goToHomeGrid(); window.scrollTo(0, 0); }
+
+    function openAddSheet() {
+      document.getElementById('addSheetImport').classList.toggle('hidden', !isOwnerAccount());
+      document.getElementById('addSheet').classList.remove('hidden');
+    }
+    function closeAddSheet() { document.getElementById('addSheet').classList.add('hidden'); }
+    function addChoice(open) { closeAddSheet(); goToHomeGrid(); open(); }
+
+    function editCurrentRecipe() {
+      const id = currentDetailRecipe && currentDetailRecipe.id;
+      if (!id) return;
+      goToHomeGrid();
+      openEditFromHub(id);
+    }
+
+    // The menu shows on the main screens and gets out of the way while you read, cook or edit.
+    function syncBottomNav() {
+      const open = id => !document.getElementById(id).classList.contains('hidden');
+      const show = !open('authView') && !open('recipeDetailView') && !open('recipeEditorModal');
+      document.getElementById('bottomNav').classList.toggle('hidden', !show);
+      document.body.classList.toggle('has-bottom-nav', show);
+      const where = open('ingredientsManagerModal') ? 'pantry' : open('settingsComingSoonModal') ? 'settings'
+        : open('recipeManagerHubModal') || open('browseSharedView') ? 'add' : 'home';
+      document.querySelectorAll('#bottomNav [data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === where));
+      if (open('recipeDetailView')) {
+        document.getElementById('detailBarTitle').textContent = (currentDetailRecipe && currentDetailRecipe.title) || '';
+        document.getElementById('detailEditBtn').classList.toggle('hidden', isViewingSharedPreview);
+        const bar = document.querySelector('#recipeDetailView > .uni-toolbar');
+        if (bar.offsetHeight) document.getElementById('recipeDetailView').style.setProperty('--rail-top', (bar.offsetHeight + 12) + 'px');
+      }
+    }
+    const navWatcher = new MutationObserver(syncBottomNav);
+    ['authView', 'recipeDetailView', 'recipeEditorModal', 'recipeManagerHubModal', 'ingredientsManagerModal', 'settingsComingSoonModal', 'browseSharedView']
+      .forEach(id => navWatcher.observe(document.getElementById(id), { attributes: true, attributeFilter: ['class'] }));
+    syncBottomNav();
+
     function updateCookingRailActiveDot() {
       const rail = document.getElementById('cookingStepRail');
       if (!rail) return;
@@ -3154,6 +3272,11 @@
         dot.classList.toggle('active', i === cookingStepIndex);
         dot.classList.toggle('done', i < cookingStepIndex);
       });
+      const active = rail.children[cookingStepIndex];
+      if (active && rail.clientHeight) {
+        const top = active.offsetTop - rail.offsetTop, bottom = top + active.offsetHeight;
+        if (top < rail.scrollTop + 8 || bottom > rail.scrollTop + rail.clientHeight - 8) rail.scrollTop = top - rail.clientHeight / 2;
+      }
     }
 
     // Scrolling the rail only browses the numbers; the step changes on a tap or Previous/Next.
@@ -3900,7 +4023,6 @@
       const enterDelay = Math.min(index, 16) * 35;
       return `
         <div onclick="openSharedRecipePreview(${jsArg(shared.sharedId)})" class="card-container" style="animation-delay: ${enterDelay}ms">
-          <img src="${CARD_BG_URL}" class="card-bg-img" alt="">
           <div class="card-content">
             <div class="food-photo-frame">
               <div class="tape-corner tape-tl"></div>
