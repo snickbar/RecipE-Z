@@ -975,7 +975,8 @@
     .cook-timer.paused { opacity: 0.7; }
     .cook-timer time { margin-left: auto; font-size: 20px; font-variant-numeric: tabular-nums; }
     .cook-timer button { width: 40px; height: 40px; font-size: 22px; }
-    #cookingPrevPeek { display: none; }
+    #cookingPrevPeek { opacity: 1; text-align: left; margin: 0 0 10px; max-width: none; padding: 8px 14px; border-radius: 12px; border: 1.5px dashed #c9ad82; background: rgba(253,248,239,.7); color: #6b4a26; cursor: pointer; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+    #cookingPrevPeek:empty { display: none; }
     #cookingNextPeek { text-align: left; opacity: 1; color: #6b4a26; max-height: none; }
     .cooking-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; margin: 0; padding: 12px; gap: 10px; background: #f1e0bb; border-top: 1px solid #d8c19c; }
     .cooking-nav-btn { flex: 1; min-height: 54px; font-size: 16px; }
@@ -1023,6 +1024,7 @@
     #ingredientsManagerModal .uni-close-wrap { display: none; }
     #recipeDetailView > .uni-toolbar .uni-mid-icons { display: flex; }
     #recipeDetailView > .uni-toolbar .uni-mid-col:not(:nth-child(3)) { display: none; }
+    #recipeDetailView > .uni-toolbar { z-index: 20; }
     #recipeDetailView > .uni-toolbar .uni-close-wrap { order: -1; }
     #recipeDetailView > .uni-toolbar .uni-mid-icons { order: 1; margin-left: auto; flex: 0 0 auto; width: auto; }
     #recipeDetailView > .uni-toolbar .uni-tabs { order: 2; flex-basis: 100%; }
@@ -1193,8 +1195,8 @@
       <div class="uni-recipe-name font-title font-black" id="detailBarTitle"></div>
       <div class="uni-tabs">
         <button class="uni-tab" data-tab="recipe" onclick="switchDetailTab('recipe')">Recipe</button>
-        <button class="uni-tab" data-tab="cooking" onclick="switchDetailTab('cooking')">Cook</button>
         <button class="uni-tab" data-tab="shopping" onclick="switchDetailTab('shopping')">Shop</button>
+        <button class="uni-tab" data-tab="cooking" onclick="switchDetailTab('cooking')">Cook</button>
         <button class="uni-tab" data-tab="print" onclick="switchDetailTab('print')">Print</button>
       </div>
       <div class="uni-mid-icons">
@@ -1326,7 +1328,7 @@
     <div id="detailTabCooking" class="detail-body hidden" style="max-width: 660px;">
       <div class="cooking-content-col">
         <div id="cookingTimersStrip" class="cook-timers"></div>
-        <div id="cookingPrevPeek" class="cooking-peek"></div>
+        <div id="cookingPrevPeek" class="cooking-peek" onclick="cookingPrevStep()"></div>
         <div class="cooking-current" id="cookingCurrentCard">
           <div id="cookingStepBadge" class="cooking-step-badge"></div>
           <div id="cookingStepPhoto" class="cooking-step-photo hidden"></div>
@@ -2110,7 +2112,7 @@
   <script>
     // Bumped by 1 on every deploy so it's obvious (bottom-right badge, on every screen) whether a
     // phone/browser is actually showing the latest deployed version or a stale cached load.
-    const APP_VERSION = 9;
+    const APP_VERSION = 10;
 
     const FOOD_FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'><rect width='400' height='300' fill='%23ecdcb9'/><g fill='none' stroke='%239a7142' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'><path d='M130 140h140v60a26 26 0 0 1-26 26h-88a26 26 0 0 1-26-26z'/><path d='M112 140h176M180 122h40M105 160h25M270 160h25'/><path d='M170 100c-8-12 8-18 0-32M200 96c-8-12 8-18 0-32M230 100c-8-12 8-18 0-32'/></g></svg>";
 
@@ -4211,30 +4213,40 @@
       });
     }
 
+    // Closes whatever is on top. Returns false when there is nothing left to close.
+    function closeTopLayer() {
+      const open = id => !document.getElementById(id).classList.contains('hidden');
+      const layers = [
+        ['unsavedChangesModal', closeUnsavedPrompt], // back means "keep editing", never discard
+        ['photoEditorModal', closePhotoEditor],
+        ['confirmModal', closeConfirmModal],
+        ['infoModal', closeInfoModal],
+        ['smartImportModal', closeSmartImportModal],
+        ['smartCleanupModal', closeSmartCleanupModal],
+        ['addSheet', closeAddSheet],
+        ['recipeEditorModal', attemptCloseEditor],
+        ['recipeDetailView', closeRecipeDetailView],
+        ['ingredientsManagerModal', closeIngredientsManager],
+        ['recipeManagerHubModal', closeRecipeManagerHub],
+        ['settingsComingSoonModal', closeSettingsComingSoon],
+        ['browseSharedView', closeBrowseSharedView]
+      ];
+      const top = layers.find(([id]) => open(id));
+      if (top) top[1]();
+      return !!top;
+    }
+
     window.addEventListener('popstate', function() {
-      if (!document.getElementById('unsavedChangesModal').classList.contains('hidden')) {
-        closeUnsavedPrompt(); // treat back as "keep editing" — never silently discard on a back press
-      } else if (!document.getElementById('photoEditorModal').classList.contains('hidden')) {
-        closePhotoEditor();
-      } else if (!document.getElementById('smartImportModal').classList.contains('hidden')) {
-        closeSmartImportModal();
-      } else if (!document.getElementById('smartCleanupModal').classList.contains('hidden')) {
-        closeSmartCleanupModal();
-      } else if (!document.getElementById('recipeEditorModal').classList.contains('hidden')) {
-        attemptCloseEditor();
-      } else if (!document.getElementById('ingredientsManagerModal').classList.contains('hidden')) {
-        closeIngredientsManager();
-      } else if (!document.getElementById('recipeManagerHubModal').classList.contains('hidden')) {
-        closeRecipeManagerHub();
-      } else if (!document.getElementById('recipeDetailView').classList.contains('hidden')) {
-        closeRecipeDetailView();
-      } else if (!document.getElementById('settingsComingSoonModal').classList.contains('hidden')) {
-        closeSettingsComingSoon();
-      } else if (!document.getElementById('browseSharedView').classList.contains('hidden')) {
-        closeBrowseSharedView();
-      }
+      closeTopLayer();
       if (anyOverlayOpen()) pushBackGuard();
     });
+
+    // Android app: the phone's back button closes one screen; from home it tucks the app away
+    // (still running, timers and all) instead of exiting.
+    const nativeApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (nativeApp) {
+      nativeApp.addListener('backButton', () => { if (!closeTopLayer()) nativeApp.minimizeApp(); });
+    }
 
     function renderManagerCategoryButtons() {
       const container = document.getElementById('managerIngCategoryButtons');

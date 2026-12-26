@@ -3,6 +3,7 @@
   "appName": "RecipE-Z",
   "webDir": "www",
   "server": { "url": "https://recipe-z-aaba1.web.app", "errorPath": "index.html" },
+  "android": { "adjustMarginsForEdgeToEdge": "auto" },
   "plugins": {
     "FirebaseAuthentication": { "skipNativeAuth": true, "providers": ["google.com"] }
   }
