@@ -735,7 +735,7 @@
     /* Cooking Mode: the content column (peeks + current step card) sits alongside the step rail
        as real flex layout -- not a floating overlay -- so the rail takes its own space instead of
        covering the card's text/edges. */
-    #detailTabCooking { display: flex; align-items: flex-start; gap: 8px; }
+    #detailTabCooking:not(.hidden) { display: flex; align-items: flex-start; gap: 8px; }
     .cooking-content-col { flex: 1; min-width: 0; }
 
     /* Step rail -- a tall, natively scrollable strip of numbered circles, one per step. Native
@@ -1347,7 +1347,7 @@
               <div class="relative">
                 <label class="block text-xs font-bold text-[#3b220c] uppercase tracking-wider mb-1">Select Ingredient *</label>
                 <div id="ingFilterBar" class="flex gap-1 mb-1.5 flex-wrap"></div>
-                <input type="text" id="ingNameInput" oninput="handleIngredientInput()" onfocus="showIngredientDropdown()" placeholder="Type ingredient (e.g., Butter)..." class="w-full fill-in-input">
+                <input type="text" id="ingNameInput" oninput="markFormDirty(); handleIngredientInput()" onfocus="showIngredientDropdown()" placeholder="Type ingredient (e.g., Butter)..." class="w-full fill-in-input">
                 <div id="ingDropdown" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-amber-300 rounded-lg shadow-xl max-h-40 overflow-y-auto z-30 text-sm"></div>
               </div>
 
@@ -4279,6 +4279,7 @@
       draftNotes = [];
       resetEditorFields();
       resetNoteForm();
+      resetPendingInputs();
       document.getElementById('editorModalTitle').innerText = "Add New Recipe";
       document.getElementById('btnDeleteRecipe').classList.add('hidden');
       switchEditorTab(1);
@@ -4415,6 +4416,7 @@
       draftNotes = recipe.notes ? recipe.notes.map(note => ({ ...note })) : [];
       resetNoteForm();
 
+      resetPendingInputs();
       document.getElementById('editorModalTitle').innerText = "Edit Recipe";
       document.getElementById('btnDeleteRecipe').classList.remove('hidden');
       isFormDirty = false;
@@ -5570,6 +5572,28 @@
 
     let isSavingRecipe = false;
 
+    // Clear anything half-typed in the editor, so it can never carry over into another recipe.
+    function resetPendingInputs() {
+      editingIngIndex = null;
+      document.getElementById('ingNameInput').value = '';
+      document.getElementById('ingQtyInput').value = '0.00';
+      document.getElementById('ingNoteInput').value = '';
+      document.getElementById('btnSaveIngredient').innerText = '+ Save & Add Another';
+      startNewStepEntry();
+      resetNoteForm();
+    }
+
+    // Save must not throw away a step, ingredient or note that was typed but not yet added.
+    function addPendingInputs() {
+      const typed = id => document.getElementById(id).value.trim();
+      if (typed('ingNameInput')) saveIngredientItem();
+      if (typed('stepTextInput')) {
+        if (editingStepIndex !== null) { silentlySaveCurrentStepEdits(); renderDraftSteps(); }
+        else saveStepItem();
+      }
+      if (typed('noteTextInput')) saveNoteItem();
+    }
+
     function saveCurrentProgress() {
       // Guards against a double-click (or clicking Save again before the last save finished)
       // firing two overlapping saves — that race was the cause of the duplicated-steps bug.
@@ -5581,6 +5605,8 @@
         switchEditorTab(1);
         return false;
       }
+
+      addPendingInputs();
 
       currentEditingCreatedAt = currentEditingCreatedAt || Date.now();
 
