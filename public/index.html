@@ -2316,6 +2316,13 @@
 
     const CARD_BG_URL = "https://i.imgur.com/cJbB04a.png";
 
+    // Recipe text can come from other people (shared recipes) or pasted imports. Anything put into
+    // innerHTML goes through esc(); anything passed to an inline onclick goes through jsArg().
+    function esc(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function jsArg(v) { return esc(JSON.stringify(String(v == null ? '' : v))); }
+
     function createCardHTML(recipe, onclickHandler, isLazy = false, deleteHandler = null, index = 0, showPinBtn = false) {
       const imgSrc = recipe.mainPicture && recipe.mainPicture.trim() !== '' ? recipe.mainPicture : FOOD_FALLBACK_SVG;
       const loadingAttr = isLazy ? 'loading="lazy"' : '';
@@ -2337,14 +2344,14 @@
               <div class="tape-corner tape-tr"></div>
               <div class="tape-corner tape-bl"></div>
               <div class="tape-corner tape-br"></div>
-              <img src="${imgSrc}" onerror="this.src='${FOOD_FALLBACK_SVG}'" class="w-full h-full object-cover" alt="${recipe.title}" ${loadingAttr}>
+              <img src="${esc(imgSrc)}" onerror="this.onerror=null;this.src=FOOD_FALLBACK_SVG" class="w-full h-full object-cover" alt="${esc(recipe.title)}" ${loadingAttr}>
             </div>
 
             <div class="pt-2 text-center">
-              <h3 class="font-black font-title text-base text-[#2b1707] card-title-fit px-1">${recipe.title}</h3>
+              <h3 class="font-black font-title text-base text-[#2b1707] card-title-fit px-1">${esc(recipe.title)}</h3>
               <div class="flex justify-around items-center text-xs font-bold text-amber-950/80 pt-1 border-t border-amber-900/15 mt-1">
-                <span>⏱️ ${recipe.prepTime || 'N/A'}</span>
-                <span>🍽️ ${recipe.servings || 'N/A'}</span>
+                <span>⏱️ ${esc(recipe.prepTime || 'N/A')}</span>
+                <span>🍽️ ${esc(recipe.servings || 'N/A')}</span>
               </div>
             </div>
 
@@ -2619,8 +2626,8 @@
       if (recipe.ingredients && recipe.ingredients.length > 0) {
         ingEl.innerHTML = recipe.ingredients.map(ing => `
           <li class="detail-ing-row">
-            <span class="ing-name">${ing.name}${ing.note ? `<div class="text-amber-900/60 italic" style="font-size:11px;">${ing.note}</div>` : ''}</span>
-            <span class="ing-qty">${ing.qty} ${ing.unit}</span>
+            <span class="ing-name">${esc(ing.name)}${ing.note ? `<div class="text-amber-900/60 italic" style="font-size:11px;">${esc(ing.note)}</div>` : ''}</span>
+            <span class="ing-qty">${esc(ing.qty)} ${esc(ing.unit)}</span>
           </li>
         `).join('');
       } else {
@@ -2633,7 +2640,7 @@
           <li class="detail-step">
             <div class="detail-step-num">${idx + 1}</div>
             <div>
-              <div class="detail-step-body">${st.text}</div>
+              <div class="detail-step-body">${esc(st.text)}</div>
               ${st.ingredients && st.ingredients.length > 0 ? `<div class="detail-step-ings">Involves: ${formatStepIngredients(st.ingredients)}</div>` : ''}
             </div>
           </li>
@@ -2650,8 +2657,8 @@
           <li class="detail-step">
             <div class="detail-step-num">${idx + 1}</div>
             <div>
-              <div class="detail-step-body">${note.text}</div>
-              ${note.picture ? `<img src="${note.picture}" alt="Note photo" style="max-width:100%;margin-top:8px;border-radius:8px;">` : ''}
+              <div class="detail-step-body">${esc(note.text)}</div>
+              ${note.picture ? `<img src="${esc(note.picture)}" alt="Note photo" style="max-width:100%;margin-top:8px;border-radius:8px;">` : ''}
             </div>
           </li>
         `).join('');
@@ -2674,19 +2681,19 @@
 
       const ingEl = document.getElementById('printIngredientsList');
       ingEl.innerHTML = (recipe.ingredients && recipe.ingredients.length > 0)
-        ? recipe.ingredients.map(ing => `<li class="print-ing-row"><span>${ing.name}${ing.note ? ` <em>(${ing.note})</em>` : ''}</span><span>${ing.qty} ${ing.unit}</span></li>`).join('')
+        ? recipe.ingredients.map(ing => `<li class="print-ing-row"><span>${esc(ing.name)}${ing.note ? ` <em>(${esc(ing.note)})</em>` : ''}</span><span>${esc(ing.qty)} ${esc(ing.unit)}</span></li>`).join('')
         : `<li>No ingredients specified.</li>`;
 
       const stepsEl = document.getElementById('printStepsList');
       stepsEl.innerHTML = (recipe.steps && recipe.steps.length > 0)
-        ? recipe.steps.map((st, idx) => `<li class="print-step"><span class="print-step-num">${idx + 1}.</span><span>${st.text}</span></li>`).join('')
+        ? recipe.steps.map((st, idx) => `<li class="print-step"><span class="print-step-num">${idx + 1}.</span><span>${esc(st.text)}</span></li>`).join('')
         : `<li>No steps specified.</li>`;
 
       const notesTitleEl = document.getElementById('printNotesTitle');
       const notesEl = document.getElementById('printNotesList');
       if (recipe.notes && recipe.notes.length > 0) {
         notesTitleEl.style.display = '';
-        notesEl.innerHTML = recipe.notes.map((note, idx) => `<li class="print-step"><span class="print-step-num">${idx + 1}.</span><span>${note.text}</span></li>`).join('');
+        notesEl.innerHTML = recipe.notes.map((note, idx) => `<li class="print-step"><span class="print-step-num">${idx + 1}.</span><span>${esc(note.text)}</span></li>`).join('');
       } else {
         notesTitleEl.style.display = 'none';
         notesEl.innerHTML = '';
@@ -2736,15 +2743,14 @@
 
     function renderShoppingItemRow(item) {
       const isChecked = shoppingCheckedItems.has(item.name);
-      const safeName = item.name.replace(/'/g, "\\'");
       return `
-        <div class="shopping-item ${isChecked ? 'done' : ''}" data-sound="check" onclick="toggleShoppingItem('${safeName}', event)">
+        <div class="shopping-item ${isChecked ? 'done' : ''}" data-sound="check" onclick="toggleShoppingItem(${jsArg(item.name)}, event)">
           <div class="shopping-checkbox ${isChecked ? 'checked' : ''}">
             ${isChecked ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fdf8ef" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>' : ''}
           </div>
-          <div class="shopping-item-name">${item.name}${item.note ? `<div class="text-amber-900/60 italic" style="font-size:11px;">${item.note}</div>` : ''}</div>
-          ${item.category ? `<div class="shopping-item-tag">${SHOPPING_CATEGORY_LABELS[item.category] || item.category}</div>` : ''}
-          <div class="shopping-item-qty">${item.qty} ${item.unit}</div>
+          <div class="shopping-item-name">${esc(item.name)}${item.note ? `<div class="text-amber-900/60 italic" style="font-size:11px;">${esc(item.note)}</div>` : ''}</div>
+          ${item.category ? `<div class="shopping-item-tag">${esc(SHOPPING_CATEGORY_LABELS[item.category] || item.category)}</div>` : ''}
+          <div class="shopping-item-qty">${esc(item.qty)} ${esc(item.unit)}</div>
         </div>
       `;
     }
@@ -2824,10 +2830,10 @@
       updateCookingRailActiveDot(!skipRailScroll);
 
       prevEl.innerHTML = cookingStepIndex > 0
-        ? `<span class="cooking-peek-label">Step ${cookingStepIndex}</span>${steps[cookingStepIndex - 1].text}`
+        ? `<span class="cooking-peek-label">Step ${cookingStepIndex}</span>${esc(steps[cookingStepIndex - 1].text)}`
         : '';
       nextEl.innerHTML = cookingStepIndex < steps.length - 1
-        ? `<span class="cooking-peek-label">Step ${cookingStepIndex + 2}</span>${steps[cookingStepIndex + 1].text}`
+        ? `<span class="cooking-peek-label">Step ${cookingStepIndex + 2}</span>${esc(steps[cookingStepIndex + 1].text)}`
         : '';
 
       document.getElementById('cookingStepBadge').innerText = `Step ${cookingStepIndex + 1} of ${steps.length}`;
@@ -2841,7 +2847,7 @@
         if (existingImg && existingImg.getAttribute('src') === current.picture) {
           existingImg.alt = `Step ${cookingStepIndex + 1}`;
         } else {
-          photoEl.innerHTML = `<img src="${current.picture}" alt="Step ${cookingStepIndex + 1}">`;
+          photoEl.innerHTML = `<img src="${esc(current.picture)}" alt="Step ${cookingStepIndex + 1}">`;
         }
         photoEl.classList.remove('hidden');
       } else {
@@ -2858,11 +2864,11 @@
           if (typeof item === 'string') {
             const fullIng = (recipe.ingredients || []).find(i => i.name.toLowerCase() === item.toLowerCase());
             const qtyLabel = fullIng ? `${fullIng.qty} ${fullIng.unit}` : '';
-            return `<span class="cooking-ing-chip">${item}${qtyLabel ? ' &middot; ' + qtyLabel : ''}</span>`;
+            return `<span class="cooking-ing-chip">${esc(item)}${qtyLabel ? ' &middot; ' + esc(qtyLabel) : ''}</span>`;
           }
           const hasQty = item.qty !== '' && item.qty !== undefined && item.qty !== null && Number(item.qty) > 0;
           const qtyLabel = hasQty ? `${item.qty} ${item.unit || ''}`.trim() : '';
-          return `<span class="cooking-ing-chip">${item.name}${qtyLabel ? ' &middot; ' + qtyLabel : ''}</span>`;
+          return `<span class="cooking-ing-chip">${esc(item.name)}${qtyLabel ? ' &middot; ' + esc(qtyLabel) : ''}</span>`;
         }).join('');
       } else {
         ingUsedEl.innerHTML = '';
@@ -3032,7 +3038,7 @@
       if (t.state === 'edit') {
         return `
           <div class="timer-add-form">
-            <div class="timer-row-name" style="max-width:none;">${t.name}</div>
+            <div class="timer-row-name" style="max-width:none;">${esc(t.name)}</div>
             <div class="timer-popover-presets">
               <button type="button" onclick="quickSetTimer(${id}, 5)">5m</button>
               <button type="button" onclick="quickSetTimer(${id}, 10)">10m</button>
@@ -3069,7 +3075,7 @@
       return `
         <div class="timer-row ${t.state}">
           <div class="timer-row-info">
-            <span class="timer-row-name">${t.name}</span>
+            <span class="timer-row-name">${esc(t.name)}</span>
             <span class="timer-row-time">${timeLabel}</span>
           </div>
           <div class="timer-row-actions">${actions}</div>
@@ -3668,7 +3674,7 @@
         renderSharedGrid();
       } catch (error) {
         console.error('Could not load shared recipes: ', error);
-        grid.innerHTML = `<div class="col-span-full text-center py-12 text-amber-950 font-bold">Could not load shared recipes: ${error.message}</div>`;
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-amber-950 font-bold">Could not load shared recipes: ${esc(error.message)}</div>`;
       }
     }
 
@@ -3680,7 +3686,7 @@
       const imgSrc = shared.mainPicture && shared.mainPicture.trim() !== '' ? shared.mainPicture : FOOD_FALLBACK_SVG;
       const enterDelay = Math.min(index, 16) * 35;
       return `
-        <div onclick="openSharedRecipePreview('${shared.sharedId}')" class="card-container" style="animation-delay: ${enterDelay}ms">
+        <div onclick="openSharedRecipePreview(${jsArg(shared.sharedId)})" class="card-container" style="animation-delay: ${enterDelay}ms">
           <img src="${CARD_BG_URL}" class="card-bg-img" alt="Card Graphic">
           <div class="card-content">
             <div class="food-photo-frame">
@@ -3688,11 +3694,11 @@
               <div class="tape-corner tape-tr"></div>
               <div class="tape-corner tape-bl"></div>
               <div class="tape-corner tape-br"></div>
-              <img src="${imgSrc}" onerror="this.src='${FOOD_FALLBACK_SVG}'" class="w-full h-full object-cover" alt="${shared.title}" loading="lazy">
+              <img src="${esc(imgSrc)}" onerror="this.onerror=null;this.src=FOOD_FALLBACK_SVG" class="w-full h-full object-cover" alt="${esc(shared.title)}" loading="lazy">
             </div>
             <div class="pt-2 text-center">
-              <h3 class="card-title-fit px-1">${shared.title}</h3>
-              <div class="card-owner-label">by ${shared.ownerDisplayName || 'a RecipE-Z user'}</div>
+              <h3 class="card-title-fit px-1">${esc(shared.title)}</h3>
+              <div class="card-owner-label">by ${esc(shared.ownerDisplayName || 'a RecipE-Z user')}</div>
             </div>
           </div>
         </div>
@@ -3902,7 +3908,7 @@
         const cls = isSelected
           ? "px-2.5 py-1 rounded-full text-xs font-bold capitalize bg-[#4a280e] text-white shadow"
           : "px-2.5 py-1 rounded-full text-xs font-bold capitalize bg-amber-100/70 hover:bg-amber-200 text-amber-950 border border-amber-300";
-        return `<button type="button" onclick="selectManagerCategory('${cat}')" class="${cls}">${cat}</button>`;
+        return `<button type="button" onclick="selectManagerCategory(${jsArg(cat)})" class="${cls}">${esc(cat)}</button>`;
       }).join('');
     }
 
@@ -3918,7 +3924,7 @@
         const cls = isSelected
           ? "px-2.5 py-1 rounded text-xs font-bold bg-[#4a280e] text-white shadow"
           : "px-2.5 py-1 rounded text-xs font-bold border border-amber-900/30 bg-white text-amber-950";
-        return `<button type="button" onclick="selectManagerUnit('${u}')" class="${cls}">${u}</button>`;
+        return `<button type="button" onclick="selectManagerUnit(${jsArg(u)})" class="${cls}">${esc(u)}</button>`;
       }).join('');
     }
 
@@ -4054,7 +4060,7 @@
       container.innerHTML = cleanupGroups.map((g, gi) => `
         <div class="border border-amber-900/20 rounded-xl p-3 bg-white ${g.skip ? 'opacity-50' : ''}">
           <div class="flex justify-between items-center gap-2 mb-2">
-            <span class="text-[11px] text-amber-900/70 italic">${g.reason}</span>
+            <span class="text-[11px] text-amber-900/70 italic">${esc(g.reason)}</span>
             <label class="text-[11px] font-bold flex items-center gap-1.5 cursor-pointer flex-shrink-0">
               <input type="checkbox" ${g.skip ? '' : 'checked'} onchange="toggleCleanupGroupSkip(${gi})">
               Merge this group
@@ -4063,8 +4069,8 @@
           <div class="space-y-1">
             ${g.members.map(m => `
               <label class="flex items-center gap-2 text-sm cursor-pointer">
-                <input type="radio" name="cleanupKeep${gi}" ${m === g.keep ? 'checked' : ''} ${g.skip ? 'disabled' : ''} onchange="setCleanupGroupKeep(${gi}, '${m.replace(/'/g, "\\'")}')">
-                <span class="text-[#3b220c]">${m}</span>
+                <input type="radio" name="cleanupKeep${gi}" ${m === g.keep ? 'checked' : ''} ${g.skip ? 'disabled' : ''} onchange="setCleanupGroupKeep(${gi}, ${jsArg(m)})">
+                <span class="text-[#3b220c]">${esc(m)}</span>
               </label>
             `).join('')}
           </div>
@@ -4188,7 +4194,7 @@
 
       container.innerHTML = unitsList.map((u, idx) => `
         <li class="flex justify-between items-center bg-white p-3 rounded-lg border border-amber-900/15">
-          <span class="font-bold text-[#3b220c] text-sm">${u}</span>
+          <span class="font-bold text-[#3b220c] text-sm">${esc(u)}</span>
           <div class="flex gap-1">
             <button type="button" onclick="editManagerUnit(${idx})" class="text-amber-800 hover:text-amber-950 px-1 font-bold" title="Edit">✎</button>
             <button type="button" data-sound="delete" onclick="deleteManagerUnit(${idx})" class="text-red-700 hover:text-red-950 px-1 font-bold" title="Delete">&times;</button>
@@ -4220,16 +4226,16 @@
 
       listEl.innerHTML = filtered.map(({ ing, idx }) => {
         const categoryBadge = ing.category
-          ? `<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">${ing.category}</span>`
+          ? `<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">${esc(ing.category)}</span>`
           : `<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-red-100 text-red-800 border border-red-300">No Category</span>`;
         const unitBadge = ing.unit
-          ? `<span class="text-xs text-amber-900/70 font-semibold">${ing.unit}</span>`
+          ? `<span class="text-xs text-amber-900/70 font-semibold">${esc(ing.unit)}</span>`
           : `<span class="text-xs font-bold text-red-700">No Default Unit</span>`;
 
         return `
         <li class="flex justify-between items-center bg-white p-3 rounded-lg border border-amber-900/15">
           <div class="flex items-center gap-3 flex-wrap">
-            <span class="font-bold text-[#3b220c] text-sm">${ing.name}</span>
+            <span class="font-bold text-[#3b220c] text-sm">${esc(ing.name)}</span>
             ${categoryBadge}
             ${unitBadge}
           </div>
@@ -4462,10 +4468,10 @@
       const dropdown = document.getElementById('categoryDropdown');
       
       const filtered = categoriesList.filter(c => c.toLowerCase().includes(val));
-      let html = filtered.map(c => `<div onclick="selectCategory('${c}')" class="px-3 py-2 hover:bg-amber-100 cursor-pointer text-amber-950 font-medium">${c}</div>`).join('');
+      let html = filtered.map(c => `<div onclick="selectCategory(${jsArg(c)})" class="px-3 py-2 hover:bg-amber-100 cursor-pointer text-amber-950 font-medium">${esc(c)}</div>`).join('');
 
       if (val && !categoriesList.some(c => c.toLowerCase() === val)) {
-        html += `<div onclick="selectCategory('${document.getElementById('fieldCategory').value}')" class="px-3 py-2 hover:bg-amber-100 cursor-pointer text-amber-900 font-bold border-t border-amber-200">+ Add "${document.getElementById('fieldCategory').value}"</div>`;
+        html += `<div onclick="selectCategory(${jsArg(document.getElementById('fieldCategory').value)})" class="px-3 py-2 hover:bg-amber-100 cursor-pointer text-amber-900 font-bold border-t border-amber-200">+ Add "${esc(document.getElementById('fieldCategory').value)}"</div>`;
       }
 
       dropdown.innerHTML = html;
@@ -4786,7 +4792,7 @@
       listEl.innerHTML = draftNotes.map((note, idx) => `
         <li class="flex justify-between items-start gap-2 bg-amber-50 p-2 rounded border border-amber-200">
           <div class="min-w-0">
-            <span class="text-[#3b220c]">${note.text}</span>
+            <span class="text-[#3b220c]">${esc(note.text)}</span>
             ${note.picture ? `<div class="text-[10px] text-amber-900/70 font-semibold mt-0.5">📷 Has photo</div>` : ''}
           </div>
           <div class="flex gap-1 flex-shrink-0">
@@ -4910,7 +4916,7 @@
         const cls = isActive
           ? "px-2 py-0.5 rounded-full text-[10px] font-bold capitalize bg-[#4a280e] text-white"
           : "px-2 py-0.5 rounded-full text-[10px] font-bold capitalize bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200";
-        return `<button type="button" onclick="setIngDropdownFilter('${cat}')" class="${cls}">${cat}</button>`;
+        return `<button type="button" onclick="setIngDropdownFilter(${jsArg(cat)})" class="${cls}">${esc(cat)}</button>`;
       }).join('');
     }
 
@@ -4933,9 +4939,9 @@
       filtered = [...filtered].sort((a, b) => a.name.localeCompare(b.name));
 
       let listHtml = filtered.map(i => `
-        <div onclick="selectIngredientName('${i.name.replace(/'/g, "\\'")}')" class="px-3 py-2 hover:bg-amber-100 cursor-pointer text-amber-950 font-medium flex justify-between items-center gap-2">
-          <span>${i.name}</span>
-          <span class="text-[10px] text-amber-900/50 uppercase tracking-wider">${i.category}</span>
+        <div onclick="selectIngredientName(${jsArg(i.name)})" class="px-3 py-2 hover:bg-amber-100 cursor-pointer text-amber-950 font-medium flex justify-between items-center gap-2">
+          <span>${esc(i.name)}</span>
+          <span class="text-[10px] text-amber-900/50 uppercase tracking-wider">${esc(i.category)}</span>
         </div>`).join('');
 
       if (filtered.length === 0) {
@@ -4943,7 +4949,7 @@
       }
 
       if (val && !masterIngredientsList.some(i => i.name.toLowerCase() === val)) {
-        listHtml += `<div onclick="selectIngredientName('${document.getElementById('ingNameInput').value.replace(/'/g, "\\'")}')" class="px-3 py-2 hover:bg-amber-100 cursor-pointer text-amber-900 font-bold border-t border-amber-200">+ Add "${document.getElementById('ingNameInput').value}"</div>`;
+        listHtml += `<div onclick="selectIngredientName(${jsArg(document.getElementById('ingNameInput').value)})" class="px-3 py-2 hover:bg-amber-100 cursor-pointer text-amber-900 font-bold border-t border-amber-200">+ Add "${esc(document.getElementById('ingNameInput').value)}"</div>`;
       }
 
       dropdown.innerHTML = listHtml;
@@ -5019,7 +5025,7 @@
         const cls = selectedUnit === u
           ? "unit-btn px-2.5 py-1 rounded text-xs font-bold bg-[#4a280e] text-white shadow"
           : "unit-btn px-2.5 py-1 rounded text-xs font-bold border border-amber-900/30 bg-white text-amber-950";
-        return `<button type="button" onclick="selectUnit('${u}')" class="${cls}">${u}</button>`;
+        return `<button type="button" onclick="selectUnit(${jsArg(u)})" class="${cls}">${esc(u)}</button>`;
       }).join('');
     }
 
@@ -5077,9 +5083,9 @@
       listEl.innerHTML = draftIngredients.map((item, idx) => `
         <li class="flex justify-between items-center bg-amber-50 p-2 rounded border border-amber-200">
           <div>
-            <span class="font-bold text-[#3b220c]">${item.name}</span>
-            <span class="text-amber-900/70 ml-1">(${item.qty} ${item.unit})</span>
-            ${item.note ? `<div class="text-amber-900/60 italic" style="font-size:11px;">${item.note}</div>` : ''}
+            <span class="font-bold text-[#3b220c]">${esc(item.name)}</span>
+            <span class="text-amber-900/70 ml-1">(${esc(item.qty)} ${esc(item.unit)})</span>
+            ${item.note ? `<div class="text-amber-900/60 italic" style="font-size:11px;">${esc(item.note)}</div>` : ''}
           </div>
           <div class="flex gap-1">
             <button type="button" onclick="editDraftIngredient(${idx})" class="text-amber-800 hover:text-amber-950 px-1 font-bold">✎</button>
@@ -5131,7 +5137,7 @@
           ? "px-2.5 py-1 rounded-full text-xs font-bold bg-[#4a280e] text-white shadow cursor-pointer transition-all"
           : "px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100/70 hover:bg-amber-200 text-amber-950 border border-amber-300 cursor-pointer transition-all";
 
-        return `<button type="button" onclick="toggleStepIngredient('${ing.name.replace(/'/g, "\\'")}')" class="${btnClass}">${ing.name}</button>`;
+        return `<button type="button" onclick="toggleStepIngredient(${jsArg(ing.name)})" class="${btnClass}">${esc(ing.name)}</button>`;
       }).join('');
 
       renderStepIngredientAmounts();
@@ -5197,24 +5203,24 @@
         <div class="space-y-1">
           ${selectedStepIngredients.map(ing => {
             const remaining = getRemainingQtyForIngredient(ing.name);
-            const hint = remaining !== null ? `<span class="block text-[9px] text-amber-900/50">up to ${remaining} ${ing.unit || ''} left</span>` : '';
+            const hint = remaining !== null ? `<span class="block text-[9px] text-amber-900/50">up to ${remaining} ${esc(ing.unit || '')} left</span>` : '';
             return `
             <div class="flex items-center justify-between gap-2 bg-white rounded-lg border border-amber-800/20 px-2.5 py-1.5 flex-wrap">
               <div class="flex flex-col">
-                <span class="text-xs font-bold text-amber-950">${ing.name}</span>
+                <span class="text-xs font-bold text-amber-950">${esc(ing.name)}</span>
                 ${hint}
               </div>
               <div class="flex items-center gap-1">
                 <div class="flex flex-col text-[9px] leading-none" title="Whole number">
-                  <button type="button" onclick="stepStepIngredientQtyWhole('${ing.name.replace(/'/g, "\\'")}', 1)" class="hover:text-amber-700 font-black">▲</button>
-                  <button type="button" onclick="stepStepIngredientQtyWhole('${ing.name.replace(/'/g, "\\'")}', -1)" class="hover:text-amber-700 font-black">▼</button>
+                  <button type="button" onclick="stepStepIngredientQtyWhole(${jsArg(ing.name)}, 1)" class="hover:text-amber-700 font-black">▲</button>
+                  <button type="button" onclick="stepStepIngredientQtyWhole(${jsArg(ing.name)}, -1)" class="hover:text-amber-700 font-black">▼</button>
                 </div>
-                <input type="number" step="0.01" min="0" ${remaining !== null ? `max="${remaining}"` : ''} value="${ing.qty}" onchange="updateStepIngredientQty('${ing.name.replace(/'/g, "\\'")}', this.value)" class="qty-no-spinner w-14 text-center text-xs font-bold border border-amber-800/30 rounded px-1 py-0.5 focus:outline-none focus:border-amber-600">
+                <input type="number" step="0.01" min="0" ${remaining !== null ? `max="${remaining}"` : ''} value="${esc(ing.qty)}" onchange="updateStepIngredientQty(${jsArg(ing.name)}, this.value)" class="qty-no-spinner w-14 text-center text-xs font-bold border border-amber-800/30 rounded px-1 py-0.5 focus:outline-none focus:border-amber-600">
                 <div class="flex flex-col text-[9px] leading-none" title="Fraction">
-                  <button type="button" onclick="stepStepIngredientQty('${ing.name.replace(/'/g, "\\'")}', 1)" class="hover:text-amber-700 font-black">▲</button>
-                  <button type="button" onclick="stepStepIngredientQty('${ing.name.replace(/'/g, "\\'")}', -1)" class="hover:text-amber-700 font-black">▼</button>
+                  <button type="button" onclick="stepStepIngredientQty(${jsArg(ing.name)}, 1)" class="hover:text-amber-700 font-black">▲</button>
+                  <button type="button" onclick="stepStepIngredientQty(${jsArg(ing.name)}, -1)" class="hover:text-amber-700 font-black">▼</button>
                 </div>
-                <span class="text-[10px] text-amber-900/60 font-semibold w-10">${ing.unit || ''}</span>
+                <span class="text-[10px] text-amber-900/60 font-semibold w-10">${esc(ing.unit || '')}</span>
               </div>
             </div>
           `;
@@ -5227,11 +5233,11 @@
     // and legacy plain-name strings from steps saved before per-step amounts existed.
     function formatStepIngredients(ingredients) {
       return (ingredients || []).map(i => {
-        if (typeof i === 'string') return i;
+        if (typeof i === 'string') return esc(i);
         const hasQty = i.qty !== '' && i.qty !== undefined && i.qty !== null && Number(i.qty) > 0;
-        if (!hasQty) return i.name;
+        if (!hasQty) return esc(i.name);
         const unitPart = i.unit ? ` ${i.unit}` : '';
-        return `${i.name} (${i.qty}${unitPart})`;
+        return esc(`${i.name} (${i.qty}${unitPart})`);
       }).join(', ');
     }
 
@@ -5356,7 +5362,7 @@
             </div>
             <button type="button" data-sound="delete" onclick="event.stopPropagation(); removeDraftStep(${idx})" class="text-red-700 hover:text-red-950 px-1 font-bold" title="Delete Step">&times;</button>
           </div>
-          <p class="text-amber-950 text-xs font-medium leading-relaxed">${step.text}</p>
+          <p class="text-amber-950 text-xs font-medium leading-relaxed">${esc(step.text)}</p>
           ${step.ingredients && step.ingredients.length > 0 ? `<div class="text-[10px] text-amber-900/70 font-semibold">Involves: ${formatStepIngredients(step.ingredients)}</div>` : ''}
           ${step.picture ? `<div class="text-[10px] text-amber-900/70 font-semibold">📷 Has photo</div>` : ''}
         </li>
