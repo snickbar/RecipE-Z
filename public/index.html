@@ -1058,6 +1058,11 @@
     .card-container:nth-child(even) { rotate: 1.1deg; }
     .card-container::before { content: ''; position: absolute; top: -8px; left: 50%; width: 70px; height: 18px; margin-left: -35px; background: rgba(214,188,130,.8); rotate: -3deg; z-index: 15; pointer-events: none; }
     .card-container .tape-corner { display: none; }
+    /* Cards hang from their tape: scrolling swings them and lifts the bottom edge. */
+    .card-container, .card-container:hover { transform-origin: 50% 0; transition: box-shadow .25s ease; transform: perspective(600px) rotateX(calc(var(--flap, 0deg) * var(--lift, 1))) rotate(calc(var(--sway, 0deg) * var(--swing, 1))); }
+    .card-container:nth-child(3n+2) { --swing: -.75; --lift: .7; }
+    .card-container:nth-child(3n) { --swing: .6; --lift: 1.25; }
+    .card-container:nth-child(4n) { --swing: -1.15; }
     .card-content .food-photo-frame { border-radius: 2px; }
     .card-meta { font-family: 'Caveat', cursive; font-size: 1.05rem; color: #8a5718; }
     #detailTabRecipe .detail-edit { display: block; margin: -16px auto 22px; padding: 10px 14px; background: none; border: 0; color: #7a5a32; font-weight: 800; font-size: 13px; text-decoration: underline; }
@@ -2142,7 +2147,7 @@
   <script>
     // Bumped by 1 on every deploy so it's obvious (bottom-right badge, on every screen) whether a
     // phone/browser is actually showing the latest deployed version or a stale cached load.
-    const APP_VERSION = 11;
+    const APP_VERSION = 12;
 
     const FOOD_FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'><rect width='400' height='300' fill='%23ecdcb9'/><g fill='none' stroke='%239a7142' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'><path d='M130 140h140v60a26 26 0 0 1-26 26h-88a26 26 0 0 1-26-26z'/><path d='M112 140h176M180 122h40M105 160h25M270 160h25'/><path d='M170 100c-8-12 8-18 0-32M200 96c-8-12 8-18 0-32M230 100c-8-12 8-18 0-32'/></g></svg>";
 
@@ -3384,6 +3389,45 @@
       railEl.innerHTML = steps.map((s, i) => `<div class="cooking-step-dot">${i + 1}</div>`).join('');
       cookingRailBuiltForRecipeId = key;
     }
+
+    // ---- Swaying cards ----
+    // Scrolling gives two springs a push; they swing back and forth and settle. Each card takes
+    // its own share of the motion (see --swing and --lift), so they don't move in lockstep.
+    const sway = { angle: 0, speed: 0, flap: 0, flapSpeed: 0, running: false };
+    const lastScroll = new WeakMap();
+    const calmMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const clamp = (v, max) => Math.max(-max, Math.min(max, v));
+
+    function paintSway(angle, flap) {
+      const root = document.documentElement.style;
+      root.setProperty('--sway', angle.toFixed(2) + 'deg');
+      root.setProperty('--flap', flap.toFixed(2) + 'deg');
+    }
+
+    function swayFrame() {
+      sway.speed = (sway.speed - sway.angle * 0.035) * 0.93;
+      sway.angle = clamp(sway.angle + sway.speed, 5.5);
+      sway.flapSpeed = (sway.flapSpeed - sway.flap * 0.09) * 0.9;
+      sway.flap = clamp(sway.flap + sway.flapSpeed, 16);
+      const still = Math.abs(sway.angle) + Math.abs(sway.speed) + Math.abs(sway.flap) + Math.abs(sway.flapSpeed) < 0.15;
+      if (still) sway.angle = sway.speed = sway.flap = sway.flapSpeed = 0;
+      paintSway(sway.angle, sway.flap);
+      sway.running = !still;
+      if (sway.running) requestAnimationFrame(swayFrame);
+    }
+
+    document.addEventListener('scroll', e => {
+      const box = e.target === document ? document.scrollingElement : e.target;
+      // The home page and the shared-recipes screen are the two places with cards.
+      if (box !== document.scrollingElement && box.id !== 'browseSharedView') return;
+      const moved = box.scrollTop - (lastScroll.get(box) || 0);
+      lastScroll.set(box, box.scrollTop);
+      if (calmMotion.matches) return;
+      const push = clamp(moved, 60);
+      sway.speed = clamp(sway.speed + push * 0.014, 1.6);
+      sway.flapSpeed = clamp(sway.flapSpeed + Math.abs(push) * 0.07, 5);
+      if (!sway.running) { sway.running = true; requestAnimationFrame(swayFrame); }
+    }, { capture: true, passive: true });
 
     // ---- Bottom menu ----
     function navHome() { closeAddSheet(); goToHomeGrid(); window.scrollTo(0, 0); }
