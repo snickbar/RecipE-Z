@@ -912,7 +912,7 @@
     .home-title { font-size: 2.4rem; letter-spacing: 0.12em; line-height: 1.1; }
     .search-toolbar { display: flex; flex-direction: column; gap: 8px; }
     .search-input { width: 100%; text-align: left; font-size: 1rem !important; padding: 0.65rem 0.9rem !important; }
-    .chip-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+    .chip-row { display: flex; justify-content: flex-start; justify-content: safe center; align-self: stretch; max-width: 100%; min-width: 0; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
     .chip-row::-webkit-scrollbar { display: none; }
     .chip-row .sort-toggle { flex-shrink: 0; min-height: 36px; font-size: 0.78rem; padding: 0.3rem 0.85rem; }
     .select-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -1018,6 +1018,22 @@
     #addSheet button { min-height: 56px; border-radius: 14px; font-weight: 800; font-size: 15px; border: 0; }
     #addSheet button.plain { background: #fffaf0; border: 2px solid #dcc295; color: #4a280e; }
     #addSheet button.hidden { display: none; }
+
+    .chip-row .sort-toggle.chip-edit { border-style: dashed; }
+    #categorySheet { position: fixed; inset: 0; z-index: 52; background: rgba(40,20,0,.55); display: flex; align-items: flex-end; }
+    #categorySheet.hidden { display: none; }
+    #categorySheet > div { width: 100%; max-width: 520px; max-height: 88%; margin: 0 auto; background: #fbf5e6; border-radius: 24px 24px 0 0; padding: 18px 14px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+    #categorySheet h2 { text-align: center; font-size: 19px; }
+    #categoryList { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+    .cat-row { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .cat-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 800; color: #2b1707; line-height: 1.2; }
+    .cat-name small { display: block; font-size: 11px; font-weight: 600; color: #8a7256; }
+    .cat-row button { flex-shrink: 0; width: 44px; height: 44px; border-radius: 12px; border: 2px solid #dcc295; background: #fffaf0; color: #4a280e; font-size: 18px; font-weight: 800; }
+    .cat-row button:disabled { opacity: .3; }
+    .cat-row button.cat-save { width: auto; padding: 0 18px; font-size: 14px; background: #4a280e; border-color: #4a280e; color: #fdf8ef; }
+    .cat-row input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border-radius: 12px; border: 2px solid #dcc295; background: #fff; font-size: 16px; }
+    .cat-done { min-height: 52px; flex-shrink: 0; border: 0; border-radius: 14px; font-weight: 800; }
+    .cat-empty { text-align: center; color: #8a7256; }
 
     /* Top bar: only what each screen still needs */
     .uni-toolbar .uni-home, .uni-toolbar .uni-mid-icons { display: none; }
@@ -2109,12 +2125,24 @@
     </div>
   </div>
 
+  <div id="categorySheet" class="hidden" onclick="if (event.target === this) closeCategoryManager()">
+    <div role="dialog" aria-label="Edit categories">
+      <h2 class="font-title font-black">Categories</h2>
+      <div id="categoryList"></div>
+      <form class="cat-row" onsubmit="event.preventDefault(); addCategory()">
+        <input id="newCategoryName" placeholder="New category, like Soups" maxlength="40" aria-label="New category">
+        <button type="submit" class="cat-save">Add</button>
+      </form>
+      <button type="button" class="cat-done wood-dark" onclick="closeCategoryManager()">Done</button>
+    </div>
+  </div>
+
   <div id="timersPanelDropdown" class="timers-panel hidden" onclick="event.stopPropagation()"></div>
 
   <script>
     // Bumped by 1 on every deploy so it's obvious (bottom-right badge, on every screen) whether a
     // phone/browser is actually showing the latest deployed version or a stale cached load.
-    const APP_VERSION = 10;
+    const APP_VERSION = 11;
 
     const FOOD_FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'><rect width='400' height='300' fill='%23ecdcb9'/><g fill='none' stroke='%239a7142' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'><path d='M130 140h140v60a26 26 0 0 1-26 26h-88a26 26 0 0 1-26-26z'/><path d='M112 140h176M180 122h40M105 160h25M270 160h25'/><path d='M170 100c-8-12 8-18 0-32M200 96c-8-12 8-18 0-32M230 100c-8-12 8-18 0-32'/></g></svg>";
 
@@ -2304,10 +2332,12 @@
       const metaRef = window.fb.doc(window.fb.db, 'users', uid, 'meta', 'appData');
       unsubscribeMeta = window.fb.onSnapshot(metaRef, function(snap) {
         const data = snap.exists() ? snap.data() : {};
-        categoriesList = (data.categories && data.categories.length > 0) ? data.categories : DEFAULT_CATEGORIES;
+        categoriesList = Array.isArray(data.categories) ? data.categories.slice() : DEFAULT_CATEGORIES.slice();
         masterIngredientsList = (data.ingredients && data.ingredients.length > 0) ? data.ingredients : DEFAULT_INGREDIENTS;
         unitsList = (data.units && data.units.length > 0) ? data.units : DEFAULT_UNITS;
         cacheCurrentAppData(uid);
+        renderMainGrid();
+        renderCategoryManager();
       }, function(error) {
         console.error('meta listener error', error);
       });
@@ -2502,7 +2532,7 @@
 
       if (filtered.length === 0) {
         const ownershipMsg = { personal: 'No recipes of your own yet.', shared: 'You have not shared any recipes yet.', imported: 'You have not imported any recipes yet.' }[mainOwnershipFilter];
-        const msg = ownershipMsg || (mainFavoritesOnly ? 'No favorite recipes yet.' : 'No recipe cards found.');
+        const msg = ownershipMsg || (mainFavoritesOnly ? 'No favorite recipes yet.' : mainCategoryFilter && !query ? `No recipes in ${esc(mainCategoryFilter)} yet.` : 'No recipe cards found.');
         container.innerHTML = `<div class="col-span-full text-center py-12 text-amber-950 font-bold">${msg}</div>`;
         return;
       }
@@ -2511,15 +2541,139 @@
       fitCardTitles(container);
     }
 
-    // Category buttons above the recipes, built from the categories actually in use.
+    // The saved categories in the owner's order, plus any a recipe uses that isn't saved yet.
+    function allCategories() {
+      return [...new Set([...categoriesList, ...masterRecipes.map(r => r.category).filter(Boolean)])];
+    }
+
+    // Category buttons above the recipes, with Edit at the end of the row.
     function renderMainChips() {
-      const used = [...new Set(masterRecipes.map(r => r.category).filter(Boolean))].sort();
-      if (mainCategoryFilter && !used.includes(mainCategoryFilter)) mainCategoryFilter = '';
+      const cats = allCategories();
+      if (mainCategoryFilter && !cats.includes(mainCategoryFilter)) mainCategoryFilter = '';
       const chip = (label, on, click, id) => `<button type="button" ${id ? `id="${id}"` : ''} class="sort-toggle${on ? ' active' : ''}" aria-pressed="${on}" onclick="${click}">${label}</button>`;
-      document.getElementById('mainChips').innerHTML =
+      const row = document.getElementById('mainChips');
+      const scrolled = row.scrollLeft;
+      row.innerHTML =
         chip('All', !mainCategoryFilter && !mainFavoritesOnly, 'showAllRecipes()') +
         chip('&#9829; Favorites', mainFavoritesOnly, 'toggleMainFavoritesFilter()', 'mainFavoritesToggle') +
-        used.map(c => chip(esc(c), mainCategoryFilter === c, `setMainCategory(${jsArg(c)})`)).join('');
+        cats.map(c => chip(esc(c), mainCategoryFilter === c, `setMainCategory(${jsArg(c)})`)).join('') +
+        `<button type="button" class="sort-toggle chip-edit" onclick="openCategoryManager()">&#9998; Edit</button>`;
+      row.scrollLeft = scrolled;
+    }
+
+    // ---- Edit categories ----
+    let renamingCategory = null;
+
+    function openCategoryManager() {
+      renamingCategory = null;
+      document.getElementById('newCategoryName').value = '';
+      document.getElementById('categorySheet').classList.remove('hidden');
+      renderCategoryManager();
+      pushBackGuard();
+    }
+
+    function closeCategoryManager() {
+      document.getElementById('categorySheet').classList.add('hidden');
+      renamingCategory = null;
+    }
+
+    function renderCategoryManager() {
+      if (document.getElementById('categorySheet').classList.contains('hidden')) return;
+      const list = document.getElementById('categoryList');
+      const typing = document.getElementById('renameCategoryName');
+      const typed = typing ? typing.value : null;
+      const cats = allCategories();
+      list.innerHTML = cats.map((c, i) => {
+        if (c === renamingCategory) {
+          return `<form class="cat-row" onsubmit="event.preventDefault(); saveCategoryName()">
+            <input id="renameCategoryName" value="${esc(typed === null ? c : typed)}" maxlength="40" aria-label="New name">
+            <button type="submit" class="cat-save">Save</button>
+          </form>`;
+        }
+        const count = masterRecipes.filter(r => r.category === c).length;
+        return `<div class="cat-row">
+          <span class="cat-name">${esc(c)}<small>${count} ${count === 1 ? 'recipe' : 'recipes'}</small></span>
+          <button type="button" aria-label="Move ${esc(c)} up" ${i === 0 ? 'disabled' : ''} onclick="moveCategory(${jsArg(c)}, -1)">&uarr;</button>
+          <button type="button" aria-label="Move ${esc(c)} down" ${i === cats.length - 1 ? 'disabled' : ''} onclick="moveCategory(${jsArg(c)}, 1)">&darr;</button>
+          <button type="button" aria-label="Rename ${esc(c)}" onclick="startRenameCategory(${jsArg(c)})">&#9998;</button>
+          <button type="button" aria-label="Delete ${esc(c)}" onclick="deleteCategory(${jsArg(c)})">&#10005;</button>
+        </div>`;
+      }).join('') || '<p class="cat-empty">No categories yet.</p>';
+    }
+
+    const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
+
+    // Screen first, then the server: saving must not make the buttons feel stuck.
+    function saveCategories(list) {
+      categoriesList = list;
+      persistCategories();
+      renderMainGrid();
+      renderCategoryManager();
+    }
+
+    function addCategory() {
+      const box = document.getElementById('newCategoryName');
+      const name = box.value.trim();
+      if (!name) return;
+      if (allCategories().some(c => sameName(c, name))) { showAlert('You already have that category.'); return; }
+      box.value = '';
+      saveCategories([...allCategories(), name]);
+      const list = document.getElementById('categoryList');
+      list.scrollTop = list.scrollHeight;
+    }
+
+    function moveCategory(name, by) {
+      const cats = allCategories();
+      const i = cats.indexOf(name), j = i + by;
+      if (i < 0 || j < 0 || j >= cats.length) return;
+      [cats[i], cats[j]] = [cats[j], cats[i]];
+      saveCategories(cats);
+    }
+
+    function startRenameCategory(name) {
+      renamingCategory = null;
+      renderCategoryManager();
+      renamingCategory = name;
+      renderCategoryManager();
+      document.getElementById('renameCategoryName').focus();
+    }
+
+    // Changes only the category on each recipe; nothing else about the recipe is touched.
+    function refileRecipes(from, to) {
+      masterRecipes.filter(r => r.category === from).forEach(r => {
+        r.category = to;
+        if (!currentUser) return;
+        window.fb.updateDoc(window.fb.doc(window.fb.db, 'users', currentUser.uid, 'recipes', r.id), { category: to })
+          .catch(error => showAlert('Could not move "' + r.title + '": ' + error.message));
+      });
+    }
+
+    function saveCategoryName() {
+      const from = renamingCategory;
+      const name = document.getElementById('renameCategoryName').value.trim();
+      if (!from || !name || name === from) { renamingCategory = null; renderCategoryManager(); return; }
+      const existing = allCategories().find(c => c !== from && sameName(c, name));
+      const apply = to => {
+        const cats = allCategories();
+        const list = existing ? cats.filter(c => c !== from) : cats.map(c => c === from ? to : c);
+        renamingCategory = null;
+        if (mainCategoryFilter === from) mainCategoryFilter = to;
+        refileRecipes(from, to);
+        saveCategories(list);
+      };
+      if (existing) showConfirmModal(`"${existing}" already exists. Combine "${from}" into it?`, () => apply(existing), 'Yes, Combine');
+      else apply(name);
+    }
+
+    function deleteCategory(name) {
+      const count = masterRecipes.filter(r => r.category === name).length;
+      const what = count ? ` Its ${count === 1 ? 'recipe stays' : count + ' recipes stay'} in All, with no category.` : '';
+      showConfirmModal(`Delete the "${name}" category?${what}`, () => {
+        const list = allCategories().filter(c => c !== name);
+        if (mainCategoryFilter === name) mainCategoryFilter = '';
+        refileRecipes(name, '');
+        saveCategories(list);
+      }, 'Yes, Delete');
     }
 
     function setMainCategory(c) {
@@ -4171,7 +4325,7 @@
     // 'flex' is permanently part of these pages' base class (except the detail view, which manages
     // its own 'flex' toggle in open/closeRecipeDetailView) so it's never removed out from under them.
     function goToHomeGrid() {
-      ['recipeDetailView', 'recipeEditorModal', 'recipeManagerHubModal', 'ingredientsManagerModal', 'settingsComingSoonModal', 'browseSharedView'].forEach(id => {
+      ['recipeDetailView', 'recipeEditorModal', 'recipeManagerHubModal', 'ingredientsManagerModal', 'settingsComingSoonModal', 'browseSharedView', 'categorySheet'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
       });
@@ -4208,7 +4362,7 @@
 
     function anyOverlayOpen() {
       const ids = ['unsavedChangesModal', 'photoEditorModal', 'smartImportModal', 'smartCleanupModal',
-        'recipeEditorModal', 'ingredientsManagerModal', 'recipeManagerHubModal', 'recipeDetailView', 'settingsComingSoonModal', 'browseSharedView'];
+        'recipeEditorModal', 'ingredientsManagerModal', 'recipeManagerHubModal', 'recipeDetailView', 'settingsComingSoonModal', 'browseSharedView', 'categorySheet'];
       return ids.some(id => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
@@ -4226,6 +4380,7 @@
         ['smartImportModal', closeSmartImportModal],
         ['smartCleanupModal', closeSmartCleanupModal],
         ['addSheet', closeAddSheet],
+        ['categorySheet', closeCategoryManager],
         ['recipeEditorModal', attemptCloseEditor],
         ['recipeDetailView', closeRecipeDetailView],
         ['ingredientsManagerModal', closeIngredientsManager],
@@ -6074,7 +6229,7 @@
         if (!raw) return false;
         const cached = JSON.parse(raw);
         if (Array.isArray(cached.recipes)) masterRecipes = cached.recipes;
-        if (Array.isArray(cached.categories) && cached.categories.length > 0) categoriesList = cached.categories;
+        if (Array.isArray(cached.categories)) categoriesList = cached.categories.slice();
         if (Array.isArray(cached.ingredients) && cached.ingredients.length > 0) masterIngredientsList = cached.ingredients;
         if (Array.isArray(cached.units) && cached.units.length > 0) unitsList = cached.units;
         recipesLoaded = true;
