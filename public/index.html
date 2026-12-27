@@ -1026,9 +1026,11 @@
     .make-add button { min-width: 72px; border-radius: 12px; border: 0; font-weight: 800; }
     .make-chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .make-chips .sort-toggle { min-height: 36px; font-size: .8rem; }
-    #makePantryBox { background: #fffaf0; border: 1.5px solid #e4d3ae; border-radius: 14px; padding: 10px 12px; }
-    #makePantryBox summary { cursor: pointer; font-weight: 800; color: #4a280e; }
-    #makePantry { margin-top: 10px; max-height: 240px; overflow-y: auto; }
+    #makeView .ed-body { padding-bottom: calc(130px + env(safe-area-inset-bottom)); }
+    .make-head { color: #2b1707; font-size: 16px; margin-top: 6px; }
+    #makeJump { position: sticky; bottom: calc(108px + env(safe-area-inset-bottom)); z-index: 10; align-self: center; min-height: 44px; padding: 0 22px; border: 0; border-radius: 22px; font-weight: 800; box-shadow: 0 3px 10px rgba(50,25,0,.35); cursor: pointer; }
+    #makeJump.hidden { display: none; }
+    #makeResults { scroll-margin-top: 76px; }
     #makeResults { display: flex; flex-direction: column; gap: 10px; }
     #makeResults h2 { color: #2b1707; font-size: 16px; margin-top: 6px; }
     .make-note { color: #7a5a32; font-size: 13px; font-weight: 700; text-align: center; }
@@ -1283,10 +1285,9 @@
         <button type="submit" class="wood-dark">Add</button>
       </form>
       <div id="makePicked" class="make-chips"></div>
-      <details id="makePantryBox">
-        <summary>Pick from your pantry</summary>
-        <div id="makePantry" class="make-chips"></div>
-      </details>
+      <h2 class="make-head font-title font-black">Pick from your pantry</h2>
+      <div id="makePantry" class="make-chips"></div>
+      <button type="button" id="makeJump" class="wood-dark hidden" onclick="document.getElementById('makeResults').scrollIntoView({ behavior: 'smooth' })"></button>
       <div id="makeResults" aria-live="polite"></div>
     </div>
   </div>
@@ -2002,7 +2003,7 @@
   <script>
     // Bumped by 1 on every deploy so it's obvious (bottom-right badge, on every screen) whether a
     // phone/browser is actually showing the latest deployed version or a stale cached load.
-    const APP_VERSION = 15;
+    const APP_VERSION = 16;
 
     const FOOD_FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'><rect width='400' height='300' fill='%23ecdcb9'/><g fill='none' stroke='%239a7142' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'><path d='M130 140h140v60a26 26 0 0 1-26 26h-88a26 26 0 0 1-26-26z'/><path d='M112 140h176M180 122h40M105 160h25M270 160h25'/><path d='M170 100c-8-12 8-18 0-32M200 96c-8-12 8-18 0-32M230 100c-8-12 8-18 0-32'/></g></svg>";
 
@@ -2468,7 +2469,6 @@
 
     function renderMakePantry() {
       const typed = document.getElementById('makeInput').value.trim().toLowerCase();
-      if (typed) document.getElementById('makePantryBox').open = true;
       const names = masterIngredientsList.map(m => m.name).filter(n => n.toLowerCase().includes(typed)).sort((a, b) => a.localeCompare(b));
       document.getElementById('makePantry').innerHTML = names.map(n => {
         const on = makePicked.some(p => sameText(p, n));
@@ -2482,6 +2482,10 @@
         + (makePicked.length > 1 ? '<button type="button" class="sort-toggle chip-edit" onclick="makePicked = []; renderMake()">Clear all</button>' : '');
       renderMakePantry();
       const box = document.getElementById('makeResults');
+      const jump = document.getElementById('makeJump');
+      const count = makePicked.length ? makeMatches().length : 0;
+      jump.classList.toggle('hidden', !count);
+      jump.innerHTML = `See ${count} recipe${count === 1 ? '' : 's'} &#8595;`;
       if (!makePicked.length) {
         box.innerHTML = '<p class="make-note">Add what you have, and your recipes that use it show up here.</p>';
         return;
