@@ -907,8 +907,15 @@
     .web-top img { width: 84px; height: 84px; border-radius: 8px; object-fit: cover; flex: none; }
     .web-top span { display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
     .web-top small { font-size: 13px; }
-    .web-top .need { font-size: 13px; color: #9a3412; }
-    .web-top .ready { font-size: 13px; color: #166534; }
+    button.web-top { width: 100%; text-align: left; }
+    .make-card { margin-top: 12px; }
+    .web-card > .need, .web-card > .ready { display: block; margin-top: 10px; font-size: 14px; font-weight: 700; color: #9a3412; }
+    .web-card > .ready { color: #166534; }
+    .need-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 6px 8px; margin-top: 6px; }
+    .need-list button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 8px; text-align: left; font-size: 14px; line-height: 1.2; font-weight: 600; border: 1px solid #d9bf8f; border-radius: 10px; background: #fff; overflow-wrap: anywhere; }
+    .need-list i { flex: none; width: 20px; height: 20px; border: 2px solid #b08d57; border-radius: 5px; font: 800 14px/16px sans-serif; text-align: center; }
+    .need-list .on { background: #e8f3e6; border-color: #7fae7a; color: #166534; }
+    .need-list .on i { background: #166534; border-color: #166534; color: #fff; }
     .web-actions { display: flex; gap: 10px; margin-top: 10px; }
     .web-actions > * { flex: 1; min-height: 46px; display: flex; align-items: center; justify-content: center; text-align: center; border-radius: 10px; font-weight: 800; font-size: 15px !important; }
   </style>
@@ -2079,7 +2086,7 @@
   <script>
     // Bumped by 1 on every deploy so it's obvious (bottom-right badge, on every screen) whether a
     // phone/browser is actually showing the latest deployed version or a stale cached load.
-    const APP_VERSION = 22;
+    const APP_VERSION = 23;
 
     const FOOD_FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'><rect width='400' height='300' fill='%23ecdcb9'/><g fill='none' stroke='%239a7142' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'><path d='M130 140h140v60a26 26 0 0 1-26 26h-88a26 26 0 0 1-26-26z'/><path d='M112 140h176M180 122h40M105 160h25M270 160h25'/><path d='M170 100c-8-12 8-18 0-32M200 96c-8-12 8-18 0-32M230 100c-8-12 8-18 0-32'/></g></svg>";
 
@@ -2587,7 +2594,7 @@
         const names = [...new Set((recipe.ingredients || []).map(i => String(i.name || '').trim()).filter(Boolean))];
         const used = names.filter(n => makePicked.some(p => makeHas(n, p)));
         const missing = names.filter(n => !used.includes(n) && !assumed(n));
-        return { recipe, used, missing };
+        return { recipe, names, used, missing };
       }).filter(m => m.used.length)
         .sort((a, b) => a.missing.length - b.missing.length || b.used.length - a.used.length || a.recipe.title.localeCompare(b.recipe.title));
     }
@@ -2597,6 +2604,7 @@
       editingStaples = false;
       makeShowAll = false;
       makeShowStaples = false;
+      makeTicked = [];
       document.getElementById('makeView').classList.remove('hidden');
       renderMake();
       pushBackGuard();
@@ -2620,6 +2628,38 @@
       renderMake();
     }
 
+    // Ticking off what a recipe still needs, right on its card.
+    let makeTicked = [];  // names ticked on a card, so they stay there and can be unticked
+    let makeShown = [];   // recipe ids in the order on screen, so cards hold still while ticking
+
+    function tickMissing(card, name) {
+      const has = makePicked.some(p => makeHas(name, p));
+      if (has) makePicked = makePicked.filter(p => !makeHas(name, p));
+      else {
+        // Pick the plain food ("mozzarella", not "shredded mozzarella") so it counts for other recipes too.
+        const food = splitFood(name).food;
+        makePicked.push([pantryName(food), food].find(n => makeHas(name, n)) || name);
+        if (!makeTicked.some(t => sameText(t, name))) makeTicked.push(name);
+      }
+      const view = document.getElementById('makeView');
+      const find = () => [...view.querySelectorAll('[data-card]')].find(el => el.dataset.card === card);
+      const before = find();
+      const top = before ? before.getBoundingClientRect().top : 0;
+      if (web.state === 'done') web.key = makePicked.join('|'); // same web results, fewer things to buy
+      renderMake(true);
+      const after = find();
+      if (after) view.scrollTop += after.getBoundingClientRect().top - top;
+    }
+
+    function needList(card, names, missing) {
+      const list = names.filter(n => missing.includes(n) || makeTicked.some(t => sameText(t, n)));
+      const head = missing.length ? `<span class="need">Buy or check ${missing.length}. Tap what you have:</span>` : '<span class="ready">You have everything</span>';
+      return head + (list.length ? `<div class="need-list">${list.map(n => {
+        const on = !missing.includes(n);
+        return `<button type="button" class="${on ? 'on' : ''}" aria-pressed="${on}" onclick="tickMissing(${jsArg(card)}, ${jsArg(n)})"><i aria-hidden="true">${on ? '&#10003;' : ''}</i>${esc(n)}</button>`;
+      }).join('')}</div>` : '');
+    }
+
     function renderMakePantry() {
       const typed = document.getElementById('makeInput').value.trim().toLowerCase();
       let names = masterIngredientsList.map(m => m.name).filter(n => n.toLowerCase().includes(typed)).sort((a, b) => a.localeCompare(b));
@@ -2637,16 +2677,20 @@
       }).join('') || '<p>Nothing in your pantry matches. Tap Add to use what you typed.</p>';
     }
 
-    function renderMake() {
+    function renderMake(keepOrder) {
       document.getElementById('makePicked').innerHTML = makePicked.map(n =>
         `<button type="button" class="sort-toggle active" aria-label="Remove ${esc(n)}" onclick="toggleMakePick(${jsArg(n)})">${esc(n)} &#10005;</button>`).join('')
         + (makePicked.length > 1 ? '<button type="button" class="sort-toggle chip-edit" onclick="makePicked = []; renderMake()">Clear all</button>' : '');
       renderMakePantry();
-      renderMakeWeb();
+      renderMakeWeb(keepOrder);
       const box = document.getElementById('makeResults');
       const jump = document.getElementById('makeJump');
       const all = makePicked.length ? makeMatches() : [];
-      const fits = makePicked.length ? makeFits(staples.mode) : [];
+      let fits = makePicked.length ? makeFits(staples.mode) : [];
+      if (keepOrder) {
+        const place = m => { const i = makeShown.indexOf(m.recipe.id); return i < 0 ? makeShown.length : i; };
+        fits = all.filter(m => makeShown.includes(m.recipe.id) || fits.some(f => f.recipe === m.recipe)).sort((a, b) => place(a) - place(b));
+      }
       const rest = all.filter(m => !fits.some(f => f.recipe === m.recipe));
       const count = fits.length;
       jump.classList.toggle('hidden', !count && !editingStaples);
@@ -2676,14 +2720,17 @@
         return;
       }
       const shown = makeShowAll ? fits.concat(rest) : fits;
+      makeShown = shown.map(m => m.recipe.id);
       box.innerHTML = (shown.length ? '<h2 class="font-title font-black">From your recipes</h2>' : '<p class="make-note">Nothing matches that closely yet.</p>')
-        + shown.map(({ recipe, used, missing }) => {
+        + shown.map(({ recipe, names, used, missing }) => {
           const img = recipe.mainPicture && recipe.mainPicture.trim() ? recipe.mainPicture : FOOD_FALLBACK_SVG;
-          const need = missing.length ? `<span class="need">Buy or check ${missing.length}: ${esc(missing.join(', '))}</span>` : '<span class="ready">You have everything</span>';
-          return `<button type="button" class="make-result" onclick="openRecipeDetailView(${jsArg(recipe.id)})">
-            <img src="${esc(img)}" onerror="this.onerror=null;this.src=FOOD_FALLBACK_SVG" alt="">
-            <span><b>${esc(recipe.title)}</b><small>Uses ${esc(used.join(', '))}</small>${need}</span>
-          </button>`;
+          return `<article class="web-card make-card" data-card="${esc(recipe.id)}">
+            <button type="button" class="web-top" onclick="openRecipeDetailView(${jsArg(recipe.id)})">
+              <img src="${esc(img)}" onerror="this.onerror=null;this.src=FOOD_FALLBACK_SVG" alt="">
+              <span><b>${esc(recipe.title)}</b><small>Uses ${esc(used.join(', '))}</small></span>
+            </button>
+            ${needList(recipe.id, names, missing)}
+          </article>`;
         }).join('')
         + (rest.length && !makeShowAll ? `<button type="button" class="sort-toggle chip-edit make-more" onclick="makeShowAll = true; renderMake()">Show ${rest.length} more that ${rest.length === 1 ? 'needs' : 'need'} extra shopping</button>` : '');
     }
@@ -2714,7 +2761,7 @@
 
     async function findWebRecipes() {
       const picks = makePicked.slice(0, 8);
-      const search = web = { key: makePicked.join('|'), state: 'busy', found: [], show: 5 };
+      const search = web = { key: makePicked.join('|'), asked: makePicked.join('|'), state: 'busy', found: [], show: 5, order: [] };
       renderMakeWeb();
       try {
         if (!webIngredients) webIngredients = (await webGet('list.php?i=list')).map(m => m.strIngredient).filter(Boolean);
@@ -2762,10 +2809,10 @@
       const used = names.filter(n => makePicked.some(p => makeHas(n, p)));
       const always = MAKE_ALWAYS.map(n => makeWords(n).join(' '));
       const assumed = n => staples.mode === 'only' ? always.includes(makeWords(n).join(' ')) : isStaple(n);
-      return { meal, used, missing: names.filter(n => !used.includes(n) && !assumed(n)) };
+      return { meal, names, used, missing: names.filter(n => !used.includes(n) && !assumed(n)) };
     }
 
-    function renderMakeWeb() {
+    function renderMakeWeb(keepOrder) {
       const box = document.getElementById('makeWeb');
       box.classList.toggle('hidden', editingStaples || !makePicked.length);
       if (web.key !== makePicked.join('|')) web = { key: makePicked.join('|'), state: 'idle', found: [], show: 5 };
@@ -2779,20 +2826,27 @@
       if (web.state === 'busy') { box.innerHTML = head + '<p class="make-note">Looking…</p>'; return; }
       const matches = web.found.map(webMatch).filter(m => m.used.length)
         .sort((a, b) => a.missing.length - b.missing.length || b.used.length - a.used.length);
-      box.innerHTML = head + (matches.length ? matches.slice(0, web.show).map(({ meal, used, missing }) => {
-        const need = missing.length ? `<span class="need">Buy or check ${missing.length}: ${esc(missing.join(', '))}</span>` : '<span class="ready">You have everything</span>';
-        return `<article class="web-card">
+      if (keepOrder) {
+        const place = m => { const i = web.order.indexOf(m.meal.idMeal); return i < 0 ? web.order.length : i; };
+        matches.sort((a, b) => place(a) - place(b));
+      }
+      web.order = matches.map(m => m.meal.idMeal);
+      box.innerHTML = head + (matches.length ? matches.slice(0, web.show).map(({ meal, names, used, missing }) => {
+        const card = 'web-' + meal.idMeal;
+        return `<article class="web-card" data-card="${esc(card)}">
           <div class="web-top">
             <img src="${esc(webPicture(meal) || FOOD_FALLBACK_SVG)}" onerror="this.onerror=null;this.src=FOOD_FALLBACK_SVG" alt="">
-            <span><b>${esc(meal.strMeal)}</b><small>Uses ${esc(used.join(', '))}</small>${need}</span>
+            <span><b>${esc(meal.strMeal)}</b><small>Uses ${esc(used.join(', '))}</small></span>
           </div>
+          ${needList(card, names, missing)}
           <div class="web-actions">
             <a class="sort-toggle chip-edit" href="${esc(webLink(meal))}" target="_blank" rel="noopener noreferrer">View original</a>
             <button type="button" class="wood-dark" onclick="saveWebRecipe(${jsArg(meal.idMeal)})">Save to my recipes</button>
           </div>
         </article>`;
       }).join('') : '<p class="make-note">Nothing on the web for these. Try a simpler name, like “chicken”.</p>')
-        + (matches.length > web.show ? '<button type="button" class="sort-toggle chip-edit make-more self-center" onclick="web.show += 5; renderMakeWeb()">Show more from the web</button>' : '')
+        + (matches.length > web.show ? '<button type="button" class="sort-toggle chip-edit make-more self-center" onclick="web.show += 5; renderMakeWeb(true)">Show more from the web</button>' : '')
+        + (web.asked !== web.key ? '<button type="button" class="wood-dark web-find" onclick="findWebRecipes()">Search again with all my picks</button>' : '')
         + '<p class="make-note">Web recipes come from TheMealDB.</p>';
     }
 
