@@ -2066,7 +2066,7 @@
   <script>
     // Bumped by 1 on every deploy so it's obvious (bottom-right badge, on every screen) whether a
     // phone/browser is actually showing the latest deployed version or a stale cached load.
-    const APP_VERSION = 20;
+    const APP_VERSION = 21;
 
     const FOOD_FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'><rect width='400' height='300' fill='%23ecdcb9'/><g fill='none' stroke='%239a7142' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'><path d='M130 140h140v60a26 26 0 0 1-26 26h-88a26 26 0 0 1-26-26z'/><path d='M112 140h176M180 122h40M105 160h25M270 160h25'/><path d='M170 100c-8-12 8-18 0-32M200 96c-8-12 8-18 0-32M230 100c-8-12 8-18 0-32'/></g></svg>";
 
@@ -2550,9 +2550,19 @@
       document.getElementById('makeView').scrollTop = 0;
     }
 
+    // A recipe that just says "cheese" or "pasta" is happy with any kind of it.
+    const ANY_KIND = {
+      cheese: ['cheese', 'parmesan', 'mozzarella', 'cheddar', 'provolone', 'romano', 'gouda', 'swiss', 'monterey', 'colby', 'gruyere', 'asiago', 'fontina', 'muenster'],
+      pasta: ['pasta', 'penne', 'spaghetti', 'rigatoni', 'macaroni', 'rotini', 'fettuccine', 'linguine', 'farfalle', 'ziti', 'fusilli', 'cavatappi', 'orzo']
+    };
+    const NOT_JUST_CHEESE = ['cream', 'cottage', 'sauce', 'soup', 'mac'];
+
     function makeHas(ingredient, picked) {
       const need = makeWords(ingredient);
       const have = makeWords(picked);
+      const plain = makeWords(splitFood(ingredient).food.replace(/^(any |shredded |grated )/i, ''));
+      const kinds = plain.length === 1 && ANY_KIND[plain[0]];
+      if (kinds && have.some(w => kinds.includes(w)) && !have.some(w => NOT_JUST_CHEESE.includes(w) || MAKE_OTHER_THING.includes(w))) return true;
       return have.length > 0 && have.every(w => need.includes(w)) && !need.some(w => MAKE_OTHER_THING.includes(w) && !have.includes(w));
     }
 
