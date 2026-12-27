@@ -1027,6 +1027,15 @@
     .make-chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .make-chips .sort-toggle { min-height: 36px; font-size: .8rem; }
     #makeView .ed-body { padding-bottom: calc(130px + env(safe-area-inset-bottom)); }
+    #makeStaples { display: flex; flex-direction: column; gap: 6px; color: #2b1707; font-size: 14px; }
+    #makeStaples.hidden, #makePicked.hidden, #makeResults.hidden { display: none; }
+    #makeStaples small { color: #7a5a32; font-size: 12px; font-weight: 700; }
+    .make-modes { display: flex; gap: 4px; padding: 4px; background: #efe0bd; border-radius: 14px; }
+    .make-modes button { flex: 1; min-width: 0; min-height: 46px; border: 0; border-radius: 11px; background: none; color: #4a280e; font-size: 12px; font-weight: 800; line-height: 1.25; cursor: pointer; }
+    .make-modes button.on { background: #4a280e; color: #fff6e4; }
+    .make-modes span { display: block; font-size: 15px; }
+    #makeStaples .make-link { align-self: flex-start; border: 0; background: none; padding: 4px 0; color: #4a280e; font-size: 13px; font-weight: 800; text-decoration: underline; cursor: pointer; }
+    .make-more { align-self: center; min-height: 40px; }
     .make-head { color: #2b1707; font-size: 16px; margin-top: 6px; }
     #makeJump { position: sticky; bottom: calc(108px + env(safe-area-inset-bottom)); z-index: 10; align-self: center; min-height: 44px; padding: 0 22px; border: 0; border-radius: 22px; font-weight: 800; box-shadow: 0 3px 10px rgba(50,25,0,.35); cursor: pointer; }
     #makeJump.hidden { display: none; }
@@ -1285,9 +1294,19 @@
         <button type="submit" class="wood-dark">Add</button>
       </form>
       <div id="makePicked" class="make-chips"></div>
-      <h2 class="make-head font-title font-black">Pick from your pantry</h2>
+      <div id="makeStaples">
+        <b>Show recipes I can make with</b>
+        <div class="make-modes" role="group" aria-label="How strict to match">
+          <button type="button" data-mode="only" onclick="setMakeMode('only')">Only my picks</button>
+          <button type="button" data-mode="pantry" onclick="setMakeMode('pantry')">Picks + pantry</button>
+          <button type="button" data-mode="more" onclick="setMakeMode('more')">+ a few more</button>
+        </div>
+        <small id="makeModeNote"></small>
+        <button type="button" class="make-link" onclick="editStaples(true)">Change my pantry staples</button>
+      </div>
+      <h2 class="make-head font-title font-black" id="makePantryHead">Pick from your pantry</h2>
       <div id="makePantry" class="make-chips"></div>
-      <button type="button" id="makeJump" class="wood-dark hidden" onclick="document.getElementById('makeResults').scrollIntoView({ behavior: 'smooth' })"></button>
+      <button type="button" id="makeJump" class="wood-dark hidden" onclick="if (editingStaples) editStaples(false); else document.getElementById('makeResults').scrollIntoView({ behavior: 'smooth' })"></button>
       <div id="makeResults" aria-live="polite"></div>
     </div>
   </div>
@@ -2003,7 +2022,7 @@
   <script>
     // Bumped by 1 on every deploy so it's obvious (bottom-right badge, on every screen) whether a
     // phone/browser is actually showing the latest deployed version or a stale cached load.
-    const APP_VERSION = 16;
+    const APP_VERSION = 17;
 
     const FOOD_FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'><rect width='400' height='300' fill='%23ecdcb9'/><g fill='none' stroke='%239a7142' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'><path d='M130 140h140v60a26 26 0 0 1-26 26h-88a26 26 0 0 1-26-26z'/><path d='M112 140h176M180 122h40M105 160h25M270 160h25'/><path d='M170 100c-8-12 8-18 0-32M200 96c-8-12 8-18 0-32M230 100c-8-12 8-18 0-32'/></g></svg>";
 
@@ -2162,7 +2181,7 @@
     }
 
     function cacheCurrentAppData(uid) {
-      saveAppDataToCache(uid, { recipes: masterRecipes, categories: categoriesList, ingredients: masterIngredientsList, units: unitsList });
+      saveAppDataToCache(uid, { recipes: masterRecipes, categories: categoriesList, ingredients: masterIngredientsList, units: unitsList, staples });
     }
 
     function startUserDataListeners(uid) {
@@ -2190,6 +2209,7 @@
         categoriesList = Array.isArray(data.categories) ? data.categories.slice() : DEFAULT_CATEGORIES.slice();
         masterIngredientsList = (data.ingredients && data.ingredients.length > 0) ? data.ingredients : DEFAULT_INGREDIENTS;
         unitsList = (data.units && data.units.length > 0) ? data.units : DEFAULT_UNITS;
+        staples = readStaples(data.staples);
         cacheCurrentAppData(uid);
         renderMainGrid();
         renderCategoryManager();
@@ -2422,8 +2442,66 @@
     const MAKE_ALWAYS = ['salt', 'pepper', 'black pepper', 'salt and pepper', 'water', 'oil', 'olive oil', 'vegetable oil', 'cooking oil'];
     // "chicken" must not count as having chicken broth, or "tomato" as tomato sauce.
     const MAKE_OTHER_THING = ['broth', 'stock', 'sauce', 'soup', 'powder', 'paste', 'seasoning', 'bouillon', 'juice', 'vinegar'];
+    const makeFits = mode => makeMatches(mode).filter(m => m.missing.length <= (mode === 'more' ? MAKE_FEW : 0));
     const makeWords = name => String(name).toLowerCase().replace(/[^a-z0-9\u00c0-\u024f ]+/g, ' ').split(' ').filter(Boolean)
       .map(w => w.replace(/ies$/, 'y').replace(/oes$/, 'o').replace(/([^s])s$/, '$1'));
+
+    // Assumed too when the "pantry staples" switch is on. The list can be changed, and follows the account.
+    const STAPLE_DEFAULTS = ['salt', 'kosher salt', 'sea salt', 'pepper', 'black pepper', 'salt and pepper', 'salt & pepper', 'red pepper flake', 'crushed red pepper',
+      'water', 'oil', 'olive oil', 'extra virgin olive oil', 'vegetable oil', 'canola oil', 'cooking oil', 'basil', 'oregano', 'thyme', 'parsley', 'rosemary', 'sage',
+      'dill', 'bay', 'bay leaf', 'italian seasoning', 'garlic powder', 'onion powder', 'paprika', 'smoked paprika', 'cumin', 'chili powder', 'curry powder', 'cayenne',
+      'cayenne pepper', 'cinnamon', 'nutmeg', 'sugar', 'brown sugar', 'flour', 'all purpose flour', 'cornstarch', 'baking soda', 'baking powder', 'vanilla extract'];
+    const STAPLE_FILLER = ['fresh', 'dried', 'dry', 'ground', 'leave', 'optional', 'chopped', 'minced', 'whole'];
+    let staples = { mode: 'more', added: [], removed: [] };
+    const MAKE_FEW = 3; // how many things "+ a few more" lets you be short
+    const MAKE_MODES = {
+      only: 'Nothing to buy. Only salt, pepper, water and cooking oil are assumed.',
+      pantry: 'Nothing to buy. Your pantry staples (spices, dried herbs, flour, sugar) are assumed.',
+      more: 'Your pantry staples, plus up to ' + MAKE_FEW + ' things to buy or check.'
+    };
+    let makeShowAll = false;
+    let editingStaples = false;
+
+    // "Basil leaves (can skip)" and "dried basil" are both just basil.
+    const stapleKey = name => makeWords(String(name).replace(/\([^)]*\)/g, ' ').split(',')[0]).filter(w => !STAPLE_FILLER.includes(w)).join(' ');
+    const stapleKeys = list => list.map(stapleKey);
+
+    function isStaple(name) {
+      const k = stapleKey(name);
+      if (staples.removed.includes(k)) return false;
+      return staples.added.includes(k) || stapleKeys(STAPLE_DEFAULTS).includes(k);
+    }
+
+    function readStaples(saved) {
+      saved = saved || {};
+      return { mode: MAKE_MODES[saved.mode] ? saved.mode : 'more', added: (saved.added || []).slice(), removed: (saved.removed || []).slice() };
+    }
+
+    function saveStaples() {
+      if (!currentUser) return;
+      cacheCurrentAppData(currentUser.uid);
+      window.fb.updateDoc(window.fb.doc(window.fb.db, 'users', currentUser.uid, 'meta', 'appData'), { staples })
+        .catch(error => showAlert('Could not save your staples: ' + error.message));
+    }
+
+    function setMakeMode(mode) { staples.mode = mode; makeShowAll = false; saveStaples(); renderMake(); }
+
+    function setStaple(name, has) {
+      const k = stapleKey(name);
+      if (!k) return;
+      staples.added = staples.added.filter(x => x !== k);
+      staples.removed = staples.removed.filter(x => x !== k);
+      if (isStaple(name) !== has) (has ? staples.added : staples.removed).push(k);
+      saveStaples();
+      renderMake();
+    }
+
+    function editStaples(on) {
+      editingStaples = on;
+      document.getElementById('makeInput').value = '';
+      renderMake();
+      document.getElementById('makeView').scrollTop = 0;
+    }
 
     function makeHas(ingredient, picked) {
       const need = makeWords(ingredient);
@@ -2431,12 +2509,14 @@
       return have.length > 0 && have.every(w => need.includes(w)) && !need.some(w => MAKE_OTHER_THING.includes(w) && !have.includes(w));
     }
 
-    function makeMatches() {
+    // Every recipe using at least one pick, with what you'd be short in the given mode.
+    function makeMatches(mode = staples.mode) {
       const always = MAKE_ALWAYS.map(n => makeWords(n).join(' '));
+      const assumed = n => mode === 'only' ? always.includes(makeWords(n).join(' ')) : isStaple(n);
       return masterRecipes.map(recipe => {
         const names = [...new Set((recipe.ingredients || []).map(i => String(i.name || '').trim()).filter(Boolean))];
         const used = names.filter(n => makePicked.some(p => makeHas(n, p)));
-        const missing = names.filter(n => !used.includes(n) && !always.includes(makeWords(n).join(' ')));
+        const missing = names.filter(n => !used.includes(n) && !assumed(n));
         return { recipe, used, missing };
       }).filter(m => m.used.length)
         .sort((a, b) => a.missing.length - b.missing.length || b.used.length - a.used.length || a.recipe.title.localeCompare(b.recipe.title));
@@ -2444,6 +2524,8 @@
 
     function openMake() {
       document.getElementById('makeInput').value = '';
+      editingStaples = false;
+      makeShowAll = false;
       document.getElementById('makeView').classList.remove('hidden');
       renderMake();
       pushBackGuard();
@@ -2460,10 +2542,10 @@
     // Several at once work too: "eggs, cheese, bread".
     function addMakeTyped() {
       const input = document.getElementById('makeInput');
-      input.value.split(/[,\n]/).map(t => t.trim()).filter(Boolean).forEach(name => {
-        if (!makePicked.some(p => sameText(p, name))) makePicked.push(name);
-      });
+      const names = input.value.split(/[,\n]/).map(t => t.trim()).filter(Boolean);
       input.value = '';
+      if (editingStaples) names.forEach(name => setStaple(name, true));
+      else names.forEach(name => { if (!makePicked.some(p => sameText(p, name))) makePicked.push(name); });
       renderMake();
     }
 
@@ -2471,8 +2553,9 @@
       const typed = document.getElementById('makeInput').value.trim().toLowerCase();
       const names = masterIngredientsList.map(m => m.name).filter(n => n.toLowerCase().includes(typed)).sort((a, b) => a.localeCompare(b));
       document.getElementById('makePantry').innerHTML = names.map(n => {
-        const on = makePicked.some(p => sameText(p, n));
-        return `<button type="button" class="sort-toggle${on ? ' active' : ''}" aria-pressed="${on}" onclick="toggleMakePick(${jsArg(n)})">${esc(n)}</button>`;
+        const on = editingStaples ? isStaple(n) : makePicked.some(p => sameText(p, n));
+        const click = editingStaples ? `setStaple(${jsArg(n)}, ${!on})` : `toggleMakePick(${jsArg(n)})`;
+        return `<button type="button" class="sort-toggle${on ? ' active' : ''}" aria-pressed="${on}" onclick="${click}">${esc(n)}</button>`;
       }).join('') || '<p>Nothing in your pantry matches. Tap Add to use what you typed.</p>';
     }
 
@@ -2483,26 +2566,43 @@
       renderMakePantry();
       const box = document.getElementById('makeResults');
       const jump = document.getElementById('makeJump');
-      const count = makePicked.length ? makeMatches().length : 0;
-      jump.classList.toggle('hidden', !count);
-      jump.innerHTML = `See ${count} recipe${count === 1 ? '' : 's'} &#8595;`;
+      const all = makePicked.length ? makeMatches() : [];
+      const fits = makePicked.length ? makeFits(staples.mode) : [];
+      const rest = all.filter(m => !fits.some(f => f.recipe === m.recipe));
+      const count = fits.length;
+      jump.classList.toggle('hidden', !count && !editingStaples);
+      jump.innerHTML = editingStaples ? 'Done' : `See ${count} recipe${count === 1 ? '' : 's'} &#8595;`;
+      document.querySelectorAll('.make-modes button').forEach(b => {
+        const mode = b.dataset.mode, on = mode === staples.mode;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on);
+        b.innerHTML = { only: 'Only my picks', pantry: 'Picks + pantry', more: '+ a few more' }[mode]
+          + (makePicked.length ? ` <span>${makeFits(mode).length}</span>` : '');
+      });
+      document.getElementById('makeModeNote').textContent = MAKE_MODES[staples.mode];
+      document.getElementById('makeStaples').classList.toggle('hidden', editingStaples);
+      document.getElementById('makePicked').classList.toggle('hidden', editingStaples);
+      box.classList.toggle('hidden', editingStaples);
+      document.getElementById('makePantryHead').textContent = editingStaples ? 'Tap what you always have' : 'Pick from your pantry';
       if (!makePicked.length) {
         box.innerHTML = '<p class="make-note">Add what you have, and your recipes that use it show up here.</p>';
         return;
       }
-      const matches = makeMatches();
-      if (!matches.length) {
+      if (!all.length) {
         box.innerHTML = '<p class="make-note">None of your recipes use these yet.</p>';
         return;
       }
-      box.innerHTML = '<h2 class="font-title font-black">From your recipes</h2>' + matches.map(({ recipe, used, missing }) => {
-        const img = recipe.mainPicture && recipe.mainPicture.trim() ? recipe.mainPicture : FOOD_FALLBACK_SVG;
-        const need = missing.length ? `<span class="need">Still need ${missing.length}: ${esc(missing.join(', '))}</span>` : '<span class="ready">You have everything</span>';
-        return `<button type="button" class="make-result" onclick="openRecipeDetailView(${jsArg(recipe.id)})">
-          <img src="${esc(img)}" onerror="this.onerror=null;this.src=FOOD_FALLBACK_SVG" alt="">
-          <span><b>${esc(recipe.title)}</b><small>Uses ${esc(used.join(', '))}</small>${need}</span>
-        </button>`;
-      }).join('') + '<p class="make-note">Salt, pepper, water and cooking oil are assumed.</p>';
+      const shown = makeShowAll ? fits.concat(rest) : fits;
+      box.innerHTML = (shown.length ? '<h2 class="font-title font-black">From your recipes</h2>' : '<p class="make-note">Nothing matches that closely yet.</p>')
+        + shown.map(({ recipe, used, missing }) => {
+          const img = recipe.mainPicture && recipe.mainPicture.trim() ? recipe.mainPicture : FOOD_FALLBACK_SVG;
+          const need = missing.length ? `<span class="need">Buy or check ${missing.length}: ${esc(missing.join(', '))}</span>` : '<span class="ready">You have everything</span>';
+          return `<button type="button" class="make-result" onclick="openRecipeDetailView(${jsArg(recipe.id)})">
+            <img src="${esc(img)}" onerror="this.onerror=null;this.src=FOOD_FALLBACK_SVG" alt="">
+            <span><b>${esc(recipe.title)}</b><small>Uses ${esc(used.join(', '))}</small>${need}</span>
+          </button>`;
+        }).join('')
+        + (rest.length && !makeShowAll ? `<button type="button" class="sort-toggle chip-edit make-more" onclick="makeShowAll = true; renderMake()">Show ${rest.length} more that ${rest.length === 1 ? 'needs' : 'need'} extra shopping</button>` : '');
     }
 
     // ---- Edit categories ----
@@ -5802,6 +5902,7 @@
         if (Array.isArray(cached.categories)) categoriesList = cached.categories.slice();
         if (Array.isArray(cached.ingredients) && cached.ingredients.length > 0) masterIngredientsList = cached.ingredients;
         if (Array.isArray(cached.units) && cached.units.length > 0) unitsList = cached.units;
+        staples = readStaples(cached.staples);
         recipesLoaded = true;
         return true;
       } catch (e) {
