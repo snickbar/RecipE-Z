@@ -2036,7 +2036,7 @@
   <script>
     // Bumped by 1 on every deploy so it's obvious (bottom-right badge, on every screen) whether a
     // phone/browser is actually showing the latest deployed version or a stale cached load.
-    const APP_VERSION = 18;
+    const APP_VERSION = 19;
 
     const FOOD_FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'><rect width='400' height='300' fill='%23ecdcb9'/><g fill='none' stroke='%239a7142' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'><path d='M130 140h140v60a26 26 0 0 1-26 26h-88a26 26 0 0 1-26-26z'/><path d='M112 140h176M180 122h40M105 160h25M270 160h25'/><path d='M170 100c-8-12 8-18 0-32M200 96c-8-12 8-18 0-32M230 100c-8-12 8-18 0-32'/></g></svg>";
 
@@ -4614,6 +4614,55 @@
       renderIngredientsManagerList();
     }
 
+    // A pantry rename carries through to every recipe that uses the old name, steps included.
+    function renameInRecipes(oldName, newName) {
+      if (!currentUser) return 0;
+      const hit = n => sameText(String(n || '').trim(), oldName.trim());
+      let count = 0;
+      masterRecipes.forEach(recipe => {
+        let changed = false;
+        const ingredients = [];
+        (recipe.ingredients || []).forEach(ing => {
+          if (!hit(ing.name) && !sameText(ing.name, newName)) { ingredients.push(ing); return; }
+          if (hit(ing.name)) changed = true;
+          // Two lines that are now the same thing, in the same unit, become one.
+          const twin = ingredients.findIndex(o => sameText(o.name, newName) && sameText(o.unit || '', ing.unit || ''));
+          if (twin >= 0) ingredients[twin] = { ...ingredients[twin], qty: round2((Number(ingredients[twin].qty) || 0) + (Number(ing.qty) || 0)) };
+          else ingredients.push({ ...ing, name: newName });
+        });
+        const steps = (recipe.steps || []).map(step => ({
+          ...step,
+          ingredients: (step.ingredients || []).map(ing => {
+            if (!hit(typeof ing === 'string' ? ing : ing.name)) return ing;
+            changed = true;
+            return typeof ing === 'string' ? newName : { ...ing, name: newName };
+          })
+        }));
+        if (!changed) return;
+        count++;
+        recipe.ingredients = ingredients;
+        recipe.steps = steps;
+        window.fb.updateDoc(window.fb.doc(window.fb.db, 'users', currentUser.uid, 'recipes', recipe.id), { ingredients, steps })
+          .catch(error => showAlert(`Could not rename it in "${recipe.title}": ${error.message}`));
+      });
+
+      const from = stapleKey(oldName), to = stapleKey(newName);
+      if (from && to && from !== to) {
+        let moved = false;
+        [staples.added, staples.removed].forEach(list => {
+          const i = list.indexOf(from);
+          if (i >= 0) { list[i] = to; moved = true; }
+        });
+        if (moved) saveStaples();
+      }
+      makePicked = makePicked.map(n => hit(n) ? newName : n);
+      if (count) {
+        cacheCurrentAppData(currentUser.uid);
+        showAlert(`Renamed to "${newName}" in ${count} recipe${count === 1 ? '' : 's'} too.`);
+      }
+      return count;
+    }
+
     function saveManagerIngredient() {
       const name = document.getElementById('managerIngNameInput').value.trim();
       if (!name) {
@@ -4621,12 +4670,23 @@
         return;
       }
 
-      const duplicateIdx = masterIngredientsList.findIndex(i => i.name.toLowerCase() === name.toLowerCase());
-      if (duplicateIdx !== -1 && duplicateIdx !== managerEditingIndex) {
+      const duplicate = masterIngredientsList.find((i, n) => n !== managerEditingIndex && sameText(i.name, name));
+      if (duplicate && managerEditingIndex === null) {
         showAlert(`"${name}" is already on your ingredients list.`);
         return;
       }
-
+      const editing = managerEditingIndex === null ? null : masterIngredientsList[managerEditingIndex];
+      if (duplicate) {
+        // Renaming onto another entry means they're the same thing: offer to combine them.
+        showConfirmModal(`"${duplicate.name}" is already in your pantry. Merge "${editing.name}" into it? Your recipes will use "${name}".`, function() {
+          masterIngredientsList.splice(masterIngredientsList.indexOf(duplicate), 1);
+          managerEditingIndex = masterIngredientsList.indexOf(editing);
+          const otherName = duplicate.name;
+          saveManagerIngredient();
+          if (otherName !== name) renameInRecipes(otherName, name);
+        }, 'Yes, Merge');
+        return;
+      }
       const entry = { name, category: managerSelectedCategory, unit: managerSelectedUnit };
       const wasEditing = managerEditingIndex !== null;
 
@@ -4637,6 +4697,7 @@
       }
 
       persistIngredientsList();
+      if (editing && editing.name !== name) renameInRecipes(editing.name, name);
 
       managerEditingIndex = null;
       document.getElementById('managerIngFormTitle').innerText = 'Add New Ingredient';
