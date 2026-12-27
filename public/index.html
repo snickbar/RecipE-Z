@@ -899,6 +899,18 @@
       .card-content h3 { font-size: 0.8rem; }
       .card-content .text-xs { font-size: 0.62rem; }
     }
+    #makeWeb { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+    #makeWeb.hidden { display: none; }
+    .web-find { padding: 14px; border-radius: 12px; font-weight: 800; }
+    .web-card { background: #fffdf8; border-radius: 12px; padding: 10px; box-shadow: 0 2px 6px rgba(0,0,0,.14); }
+    .web-top { display: flex; gap: 12px; }
+    .web-top img { width: 84px; height: 84px; border-radius: 8px; object-fit: cover; flex: none; }
+    .web-top span { display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+    .web-top small { font-size: 13px; }
+    .web-top .need { font-size: 13px; color: #9a3412; }
+    .web-top .ready { font-size: 13px; color: #166534; }
+    .web-actions { display: flex; gap: 10px; margin-top: 10px; }
+    .web-actions > * { flex: 1; min-height: 46px; display: flex; align-items: center; justify-content: center; text-align: center; border-radius: 10px; font-weight: 800; font-size: 15px !important; }
   </style>
   <style id="polish">
   @media screen {
@@ -1351,6 +1363,7 @@
       <div id="makePantry" class="make-chips"></div>
       <button type="button" id="makeJump" class="wood-dark hidden" onclick="if (editingStaples) editStaples(false); else document.getElementById('makeResults').scrollIntoView({ behavior: 'smooth' })"></button>
       <div id="makeResults" aria-live="polite"></div>
+      <div id="makeWeb" aria-live="polite"></div>
     </div>
   </div>
 
@@ -2066,7 +2079,7 @@
   <script>
     // Bumped by 1 on every deploy so it's obvious (bottom-right badge, on every screen) whether a
     // phone/browser is actually showing the latest deployed version or a stale cached load.
-    const APP_VERSION = 21;
+    const APP_VERSION = 22;
 
     const FOOD_FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'><rect width='400' height='300' fill='%23ecdcb9'/><g fill='none' stroke='%239a7142' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'><path d='M130 140h140v60a26 26 0 0 1-26 26h-88a26 26 0 0 1-26-26z'/><path d='M112 140h176M180 122h40M105 160h25M270 160h25'/><path d='M170 100c-8-12 8-18 0-32M200 96c-8-12 8-18 0-32M230 100c-8-12 8-18 0-32'/></g></svg>";
 
@@ -2629,6 +2642,7 @@
         `<button type="button" class="sort-toggle active" aria-label="Remove ${esc(n)}" onclick="toggleMakePick(${jsArg(n)})">${esc(n)} &#10005;</button>`).join('')
         + (makePicked.length > 1 ? '<button type="button" class="sort-toggle chip-edit" onclick="makePicked = []; renderMake()">Clear all</button>' : '');
       renderMakePantry();
+      renderMakeWeb();
       const box = document.getElementById('makeResults');
       const jump = document.getElementById('makeJump');
       const all = makePicked.length ? makeMatches() : [];
@@ -2672,6 +2686,131 @@
           </button>`;
         }).join('')
         + (rest.length && !makeShowAll ? `<button type="button" class="sort-toggle chip-edit make-more" onclick="makeShowAll = true; renderMake()">Show ${rest.length} more that ${rest.length === 1 ? 'needs' : 'need'} extra shopping</button>` : '');
+    }
+
+    // ---- Recipes from the web (TheMealDB: free, no key to buy, copies allowed) ----
+    const MEALDB = 'https://www.themealdb.com/api/json/v1/1/';
+    // Their names, put the way they are said here.
+    const WEB_NAMES = { 'minced beef': 'ground beef', 'minced pork': 'ground pork', 'plain flour': 'flour', 'caster sugar': 'sugar', 'spring onions': 'green onions',
+      'double cream': 'heavy cream', 'egg plants': 'eggplant', 'aubergine': 'eggplant', 'courgettes': 'zucchini', 'parmesan': 'parmesan cheese', 'mozzarella': 'mozzarella cheese', 'cheddar': 'cheddar cheese' };
+    // "rice" must not find rice noodles, or "potato" sweet potatoes.
+    const WEB_OTHER = ['noodle', 'wine', 'paper', 'flour', 'starch', 'puree', 'coconut', 'condensed', 'evaporated', 'sweet', 'cream', 'oil', 'butter', 'milk', 'syrup'];
+    const webName = name => WEB_NAMES[String(name).trim().toLowerCase()] || String(name).trim();
+    let web = { key: '', state: 'idle', found: [], show: 5 };
+    let webIngredients = null;
+
+    async function webGet(path) {
+      const response = await fetch(MEALDB + path);
+      if (!response.ok) throw new Error('the recipe site answered ' + response.status);
+      return (await response.json()).meals || [];
+    }
+
+    function webNamesFor(pick) {
+      return webIngredients.filter(theirs => {
+        const need = makeWords(webName(theirs)), have = makeWords(pick);
+        return makeHas(webName(theirs), pick) && !need.some(w => WEB_OTHER.includes(w) && !have.includes(w));
+      }).slice(0, 8);
+    }
+
+    async function findWebRecipes() {
+      const picks = makePicked.slice(0, 8);
+      const search = web = { key: makePicked.join('|'), state: 'busy', found: [], show: 5 };
+      renderMakeWeb();
+      try {
+        if (!webIngredients) webIngredients = (await webGet('list.php?i=list')).map(m => m.strIngredient).filter(Boolean);
+        const hits = new Map(); // meal id -> picks it uses, and how rare they are
+        await Promise.all(picks.map(async pick => {
+          const lists = await Promise.all(webNamesFor(pick).map(n => webGet('filter.php?i=' + encodeURIComponent(n.toLowerCase().replace(/ /g, '_')))));
+          const ids = new Set(lists.flat().map(m => m.idMeal));
+          ids.forEach(id => {
+            const hit = hits.get(id) || { picks: 0, rare: 0 };
+            hit.picks++;
+            hit.rare += 1 / ids.size;
+            hits.set(id, hit);
+          });
+        }));
+        const best = [...hits].sort((a, b) => b[1].picks - a[1].picks || b[1].rare - a[1].rare).slice(0, 24);
+        const meals = await Promise.all(best.map(([id]) => webGet('lookup.php?i=' + encodeURIComponent(id))));
+        search.found = meals.map(list => list[0]).filter(Boolean);
+        search.state = 'done';
+      } catch (error) {
+        search.state = 'error';
+        search.error = error.message;
+      }
+      if (web === search) renderMakeWeb();
+    }
+
+    function webLines(meal) {
+      const lines = [];
+      for (let i = 1; i <= 20; i++) {
+        const name = String(meal['strIngredient' + i] || '').trim();
+        if (name) lines.push({ name: webName(name), measure: String(meal['strMeasure' + i] || '').trim() });
+      }
+      return lines;
+    }
+
+    // Their own page if they give one, otherwise the recipe's page on TheMealDB.
+    function webLink(meal) {
+      const source = String(meal.strSource || '').trim();
+      return /^https?:\/\//i.test(source) ? source : 'https://www.themealdb.com/meal/' + encodeURIComponent(meal.idMeal);
+    }
+
+    const webPicture = meal => /^https:\/\//i.test(meal.strMealThumb || '') ? meal.strMealThumb : '';
+
+    function webMatch(meal) {
+      const names = [...new Set(webLines(meal).map(l => l.name))];
+      const used = names.filter(n => makePicked.some(p => makeHas(n, p)));
+      const always = MAKE_ALWAYS.map(n => makeWords(n).join(' '));
+      const assumed = n => staples.mode === 'only' ? always.includes(makeWords(n).join(' ')) : isStaple(n);
+      return { meal, used, missing: names.filter(n => !used.includes(n) && !assumed(n)) };
+    }
+
+    function renderMakeWeb() {
+      const box = document.getElementById('makeWeb');
+      box.classList.toggle('hidden', editingStaples || !makePicked.length);
+      if (web.key !== makePicked.join('|')) web = { key: makePicked.join('|'), state: 'idle', found: [], show: 5 };
+      const head = '<h2 class="font-title font-black">From the web</h2>';
+      if (web.state === 'idle' || web.state === 'error') {
+        box.innerHTML = head
+          + (web.state === 'error' ? `<p class="make-note">Couldn’t search just now: ${esc(web.error)}. Check your connection and try again.</p>` : '')
+          + '<button type="button" class="wood-dark web-find" onclick="findWebRecipes()">Find new recipes on the web</button>';
+        return;
+      }
+      if (web.state === 'busy') { box.innerHTML = head + '<p class="make-note">Looking…</p>'; return; }
+      const matches = web.found.map(webMatch).filter(m => m.used.length)
+        .sort((a, b) => a.missing.length - b.missing.length || b.used.length - a.used.length);
+      box.innerHTML = head + (matches.length ? matches.slice(0, web.show).map(({ meal, used, missing }) => {
+        const need = missing.length ? `<span class="need">Buy or check ${missing.length}: ${esc(missing.join(', '))}</span>` : '<span class="ready">You have everything</span>';
+        return `<article class="web-card">
+          <div class="web-top">
+            <img src="${esc(webPicture(meal) || FOOD_FALLBACK_SVG)}" onerror="this.onerror=null;this.src=FOOD_FALLBACK_SVG" alt="">
+            <span><b>${esc(meal.strMeal)}</b><small>Uses ${esc(used.join(', '))}</small>${need}</span>
+          </div>
+          <div class="web-actions">
+            <a class="sort-toggle chip-edit" href="${esc(webLink(meal))}" target="_blank" rel="noopener noreferrer">View original</a>
+            <button type="button" class="wood-dark" onclick="saveWebRecipe(${jsArg(meal.idMeal)})">Save to my recipes</button>
+          </div>
+        </article>`;
+      }).join('') : '<p class="make-note">Nothing on the web for these. Try a simpler name, like “chicken”.</p>')
+        + (matches.length > web.show ? '<button type="button" class="sort-toggle chip-edit make-more self-center" onclick="web.show += 5; renderMakeWeb()">Show more from the web</button>' : '')
+        + '<p class="make-note">Web recipes come from TheMealDB.</p>';
+    }
+
+    // Opens the editor filled in, so nothing is saved until you look it over and tap Save.
+    function saveWebRecipe(id) {
+      const meal = web.found.find(m => m.idMeal === id);
+      if (!meal) return;
+      const ingredients = webLines(meal).map(({ name, measure }) => {
+        // "200g" or "2 tbsp" is an amount; "Drizzle" or "To taste" is a note.
+        if (/^[\d¼½¾⅓⅔⅛⅜⅝⅞]/.test(measure)) return parseIngredientLine(measure + ' ' + name);
+        return { name, qty: 0, unit: '', note: measure };
+      });
+      const steps = String(meal.strInstructions || '').split(/[\r\n]+/).map(t => t.trim())
+        .filter(t => t && !/^(step\s*)?\d+\s*[.):]?$/i.test(t))
+        .map(text => ({ text: text.replace(/^(step\s*\d+\s*[.):-]?|\d+[.)])\s*/i, ''), ingredients: [] }));
+      loadParsedRecipeIntoEditor({ title: meal.strMeal, ingredients, steps, notes: ['Original recipe: ' + webLink(meal)] });
+      document.getElementById('fieldImageURL').value = webPicture(meal);
+      renderMainPhotoThumb();
     }
 
     // ---- Edit categories ----
