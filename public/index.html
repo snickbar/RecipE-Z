@@ -1034,7 +1034,8 @@
     .make-modes button { flex: 1; min-width: 0; min-height: 46px; border: 0; border-radius: 11px; background: none; color: #4a280e; font-size: 12px; font-weight: 800; line-height: 1.25; cursor: pointer; }
     .make-modes button.on { background: #4a280e; color: #fff6e4; }
     .make-modes span { display: block; font-size: 15px; }
-    #makeStaples .make-link { align-self: flex-start; border: 0; background: none; padding: 4px 0; color: #4a280e; font-size: 13px; font-weight: 800; text-decoration: underline; cursor: pointer; }
+    #makeAssumed.hidden { display: none; }
+    .make-link { align-self: flex-start; border: 0; background: none; padding: 4px 0; color: #4a280e; font-size: 13px; font-weight: 800; text-decoration: underline; cursor: pointer; }
     #makeFew { display: flex; align-items: center; gap: 10px; font-weight: 800; }
     #makeFew.hidden { display: none; }
     #makeFew span { flex: 1; }
@@ -1044,6 +1045,19 @@
     .make-more { align-self: center; min-height: 40px; }
     .mgr-btn { width: 48px; height: 48px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border: 1.5px solid #d8c19c; border-radius: 12px; background: #f6ead0; color: #4a280e; font-size: 24px; font-weight: 800; cursor: pointer; }
     .mgr-btn.del { background: #fdf0ec; border-color: #e7bcb0; color: #b02a1a; font-size: 28px; }
+    .ed-styles { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ed-styles .ed-chip { min-height: 40px; }
+    .ed-styles .ed-chip.more { border-style: dashed; }
+    #tidyList { display: flex; flex-direction: column; gap: 12px; }
+    #tidyApply.hidden { display: none; }
+    .tidy-card { background: #fffaf0; border: 1.5px solid #e4d3ae; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .tidy-card.off { opacity: .5; }
+    .tidy-use { flex-direction: row !important; align-items: center; gap: 10px !important; min-height: 32px; }
+    .tidy-use input { width: 24px; height: 24px; accent-color: #4a280e; }
+    .tidy-row { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #2b1707; border-top: 1px solid #eee0c0; padding-top: 8px; }
+    .tidy-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .tidy-row small { display: block; color: #7a5a32; font-size: 11px; font-weight: 700; }
+    .tidy-row select { width: 132px; flex-shrink: 0; }
     .make-head { color: #2b1707; font-size: 16px; margin-top: 6px; }
     #makeJump { position: sticky; bottom: calc(108px + env(safe-area-inset-bottom)); z-index: 10; align-self: center; min-height: 44px; padding: 0 22px; border: 0; border-radius: 22px; font-weight: 800; box-shadow: 0 3px 10px rgba(50,25,0,.35); cursor: pointer; }
     #makeJump.hidden { display: none; }
@@ -1290,6 +1304,20 @@
 
   </div>
 
+  <!-- ================= TIDY UP FOODS ================= -->
+  <div id="tidyView" class="fixed inset-0 hidden flex flex-col z-50 linen-bg" style="overflow-y: auto;">
+    <div class="ed-bar">
+      <button type="button" class="ed-icon" aria-label="Close" onclick="closeTidy()">&#10005;</button>
+      <h1 class="font-title font-black">Tidy up foods</h1>
+    </div>
+    <div class="ed-body">
+      <p class="make-note">One pantry entry per food, with grated, sliced and so on kept on the recipe line. Check each one. Nothing changes until you press the button at the bottom.</p>
+      <button type="button" class="sort-toggle chip-edit self-center" onclick="undoTidy()">Undo last tidy</button>
+      <div id="tidyList"></div>
+    </div>
+    <div class="ed-footer"><button type="button" id="tidyApply" class="wood-dark" onclick="applyTidy()"></button></div>
+  </div>
+
   <!-- ================= WHAT CAN I MAKE ================= -->
   <div id="makeView" class="fixed inset-0 hidden flex flex-col z-40 linen-bg" style="overflow-y: auto;">
     <div class="ed-bar">
@@ -1319,6 +1347,7 @@
         <button type="button" class="make-link" onclick="editStaples(true)">Change my pantry staples</button>
       </div>
       <h2 class="make-head font-title font-black" id="makePantryHead">Pick from your pantry</h2>
+      <button type="button" id="makeAssumed" class="make-link hidden" onclick="makeShowStaples = !makeShowStaples; renderMakePantry()"></button>
       <div id="makePantry" class="make-chips"></div>
       <button type="button" id="makeJump" class="wood-dark hidden" onclick="if (editingStaples) editStaples(false); else document.getElementById('makeResults').scrollIntoView({ behavior: 'smooth' })"></button>
       <div id="makeResults" aria-live="polite"></div>
@@ -1705,6 +1734,7 @@
                  class="px-3 py-1.5 rounded-lg text-sm bg-white text-stone-900 placeholder-stone-500 border border-stone-300 focus:outline-none focus:ring-2 focus:ring-stone-400 w-full sm:w-64">
           <div class="flex items-center gap-3">
             <div id="managerIngFilterButtons" class="flex flex-wrap gap-1.5"></div>
+            <button type="button" onclick="openTidy()" class="px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-[#4a280e] text-[#f7eedc] shadow whitespace-nowrap">Tidy up foods</button>
             <button type="button" id="btnSmartCleanup" onclick="runSmartCleanup()" class="px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-[#4a280e] hover:bg-[#311807] text-[#f7eedc] shadow flex items-center gap-1.5 whitespace-nowrap">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 4V2m0 8v2m6.5-9.5l-1.4 1.4M9.9 9.1l-1.4 1.4m11.6.1l-1.4-1.4M9.9 4.9L8.5 3.5M3 21l9-9m1.5-1.5L21 3"/></svg>
               Smart Cleanup
@@ -2036,7 +2066,7 @@
   <script>
     // Bumped by 1 on every deploy so it's obvious (bottom-right badge, on every screen) whether a
     // phone/browser is actually showing the latest deployed version or a stale cached load.
-    const APP_VERSION = 19;
+    const APP_VERSION = 20;
 
     const FOOD_FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'><rect width='400' height='300' fill='%23ecdcb9'/><g fill='none' stroke='%239a7142' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'><path d='M130 140h140v60a26 26 0 0 1-26 26h-88a26 26 0 0 1-26-26z'/><path d='M112 140h176M180 122h40M105 160h25M270 160h25'/><path d='M170 100c-8-12 8-18 0-32M200 96c-8-12 8-18 0-32M230 100c-8-12 8-18 0-32'/></g></svg>";
 
@@ -2466,7 +2496,7 @@
       'dill', 'bay', 'bay leaf', 'italian seasoning', 'garlic powder', 'onion powder', 'paprika', 'smoked paprika', 'cumin', 'chili powder', 'curry powder', 'cayenne',
       'cayenne pepper', 'cinnamon', 'nutmeg', 'sugar', 'brown sugar', 'flour', 'all purpose flour', 'cornstarch', 'baking soda', 'baking powder', 'vanilla extract'];
     const STAPLE_FILLER = ['fresh', 'dried', 'dry', 'ground', 'leave', 'optional', 'chopped', 'minced', 'whole'];
-    let staples = { mode: 'more', few: 3, added: [], removed: [] };
+    let staples = { mode: 'more', few: 3, added: [], removed: [], styles: [] };
     const clampFew = n => Math.min(10, Math.max(1, Math.round(Number(n)) || 3)); // extras "+ a few more" allows
     const MAKE_MODES = {
       only: 'Nothing to buy. Only salt, pepper, water and cooking oil are assumed.',
@@ -2474,10 +2504,11 @@
       more: 'Your pantry staples are assumed and don’t count toward your extras.'
     };
     let makeShowAll = false;
+    let makeShowStaples = false;
     let editingStaples = false;
 
     // "Basil leaves (can skip)" and "dried basil" are both just basil.
-    const stapleKey = name => makeWords(String(name).replace(/\([^)]*\)/g, ' ').split(',')[0]).filter(w => !STAPLE_FILLER.includes(w)).join(' ');
+    const stapleKey = name => makeWords(splitFood(name).food).filter(w => !STAPLE_FILLER.includes(w)).join(' ');
     const stapleKeys = list => list.map(stapleKey);
 
     function isStaple(name) {
@@ -2488,7 +2519,7 @@
 
     function readStaples(saved) {
       saved = saved || {};
-      return { mode: MAKE_MODES[saved.mode] ? saved.mode : 'more', few: clampFew(saved.few), added: (saved.added || []).slice(), removed: (saved.removed || []).slice() };
+      return { mode: MAKE_MODES[saved.mode] ? saved.mode : 'more', few: clampFew(saved.few), added: (saved.added || []).slice(), removed: (saved.removed || []).slice(), styles: (saved.styles || []).slice() };
     }
 
     function changeFew(by) { staples.few = clampFew(staples.few + by); makeShowAll = false; saveStaples(); renderMake(); }
@@ -2542,6 +2573,7 @@
       document.getElementById('makeInput').value = '';
       editingStaples = false;
       makeShowAll = false;
+      makeShowStaples = false;
       document.getElementById('makeView').classList.remove('hidden');
       renderMake();
       pushBackGuard();
@@ -2567,7 +2599,14 @@
 
     function renderMakePantry() {
       const typed = document.getElementById('makeInput').value.trim().toLowerCase();
-      const names = masterIngredientsList.map(m => m.name).filter(n => n.toLowerCase().includes(typed)).sort((a, b) => a.localeCompare(b));
+      let names = masterIngredientsList.map(m => m.name).filter(n => n.toLowerCase().includes(typed)).sort((a, b) => a.localeCompare(b));
+      // Things already assumed don't need picking, so they stay out of the way (searching still finds them).
+      const assumes = !editingStaples && staples.mode !== 'only' && !typed;
+      const assumed = assumes ? names.filter(n => isStaple(n) && !makePicked.some(p => sameText(p, n))) : [];
+      const link = document.getElementById('makeAssumed');
+      link.classList.toggle('hidden', !assumed.length);
+      link.textContent = makeShowStaples ? 'Hide assumed staples' : `Show ${assumed.length} assumed staple${assumed.length === 1 ? '' : 's'}`;
+      if (!makeShowStaples) names = names.filter(n => !assumed.includes(n));
       document.getElementById('makePantry').innerHTML = names.map(n => {
         const on = editingStaples ? isStaple(n) : makePicked.some(p => sameText(p, n));
         const click = editingStaples ? `setStaple(${jsArg(n)}, ${!on})` : `toggleMakePick(${jsArg(n)})`;
@@ -3187,7 +3226,9 @@
 
     // --- SHOPPING MODE ---
     function getIngredientCategory(name) {
-      const found = masterIngredientsList.find(i => i.name.toLowerCase() === name.toLowerCase());
+      const key = foodKey(splitFood(name).food);
+      const found = masterIngredientsList.find(i => i.name.toLowerCase() === name.toLowerCase())
+        || masterIngredientsList.find(i => foodKey(i.name) === key);
       return found ? found.category : '';
     }
 
@@ -4465,7 +4506,7 @@
     // 'flex' is permanently part of these pages' base class (except the detail view, which manages
     // its own 'flex' toggle in open/closeRecipeDetailView) so it's never removed out from under them.
     function goToHomeGrid() {
-      ['recipeDetailView', 'recipeEditorModal', 'recipeManagerHubModal', 'ingredientsManagerModal', 'settingsComingSoonModal', 'browseSharedView', 'categorySheet', 'makeView'].forEach(id => {
+      ['recipeDetailView', 'recipeEditorModal', 'recipeManagerHubModal', 'ingredientsManagerModal', 'settingsComingSoonModal', 'browseSharedView', 'categorySheet', 'makeView', 'tidyView'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
       });
@@ -4502,7 +4543,7 @@
 
     function anyOverlayOpen() {
       const ids = ['unsavedChangesModal', 'photoEditorModal', 'smartImportModal', 'smartCleanupModal',
-        'recipeEditorModal', 'ingredientsManagerModal', 'recipeManagerHubModal', 'recipeDetailView', 'settingsComingSoonModal', 'browseSharedView', 'categorySheet', 'makeView'];
+        'recipeEditorModal', 'ingredientsManagerModal', 'recipeManagerHubModal', 'recipeDetailView', 'settingsComingSoonModal', 'browseSharedView', 'categorySheet', 'makeView', 'tidyView'];
       return ids.some(id => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
@@ -4521,6 +4562,7 @@
         ['smartCleanupModal', closeSmartCleanupModal],
         ['addSheet', closeAddSheet],
         ['categorySheet', closeCategoryManager],
+        ['tidyView', closeTidy],
         ['recipeEditorModal', attemptCloseEditor],
         ['recipeDetailView', closeRecipeDetailView],
         ['ingredientsManagerModal', closeIngredientsManager],
@@ -4618,33 +4660,17 @@
     function renameInRecipes(oldName, newName) {
       if (!currentUser) return 0;
       const hit = n => sameText(String(n || '').trim(), oldName.trim());
-      let count = 0;
-      masterRecipes.forEach(recipe => {
-        let changed = false;
-        const ingredients = [];
-        (recipe.ingredients || []).forEach(ing => {
-          if (!hit(ing.name) && !sameText(ing.name, newName)) { ingredients.push(ing); return; }
-          if (hit(ing.name)) changed = true;
-          // Two lines that are now the same thing, in the same unit, become one.
-          const twin = ingredients.findIndex(o => sameText(o.name, newName) && sameText(o.unit || '', ing.unit || ''));
-          if (twin >= 0) ingredients[twin] = { ...ingredients[twin], qty: round2((Number(ingredients[twin].qty) || 0) + (Number(ing.qty) || 0)) };
-          else ingredients.push({ ...ing, name: newName });
-        });
-        const steps = (recipe.steps || []).map(step => ({
-          ...step,
-          ingredients: (step.ingredients || []).map(ing => {
-            if (!hit(typeof ing === 'string' ? ing : ing.name)) return ing;
-            changed = true;
-            return typeof ing === 'string' ? newName : { ...ing, name: newName };
-          })
-        }));
-        if (!changed) return;
-        count++;
-        recipe.ingredients = ingredients;
-        recipe.steps = steps;
-        window.fb.updateDoc(window.fb.doc(window.fb.db, 'users', currentUser.uid, 'recipes', recipe.id), { ingredients, steps })
-          .catch(error => showAlert(`Could not rename it in "${recipe.title}": ${error.message}`));
-      });
+      const oldFood = splitFood(oldName), newFood = splitFood(newName).food;
+      const change = name => {
+        if (hit(name)) return { name: newName };
+        const line = splitFood(name);
+        // Renaming a food renames "grated <food>" and friends too.
+        if (!oldFood.style && line.style && foodKey(line.food) === foodKey(oldFood.food)) return { name: composeFood(line.style, newFood) };
+        return sameText(String(name || '').trim(), newName) ? { name } : null;
+      };
+      const { after } = rewriteRecipes(change);
+      const count = after.length;
+      saveRecipeRewrites(after);
 
       const from = stapleKey(oldName), to = stapleKey(newName);
       if (from && to && from !== to) {
@@ -4657,7 +4683,6 @@
       }
       makePicked = makePicked.map(n => hit(n) ? newName : n);
       if (count) {
-        cacheCurrentAppData(currentUser.uid);
         showAlert(`Renamed to "${newName}" in ${count} recipe${count === 1 ? '' : 's'} too.`);
       }
       return count;
@@ -5070,14 +5095,16 @@
       document.getElementById('fieldServings').value = parsed.servings || '';
       markFormDirty();
 
-      draftIngredients = (parsed.ingredients || []).map(ing => ({
-        name: ing.name, qty: parseFloat(ing.qty) || 0, unit: ing.unit || '', note: ing.note || ''
-      }));
+      const tidyName = name => { const sp = splitFood(name); return { name: withUsualStyle(composeFood(sp.style, pantryName(sp.food))), note: sp.note }; };
+      draftIngredients = (parsed.ingredients || []).map(ing => {
+        const to = tidyName(ing.name);
+        return { name: to.name, qty: parseFloat(ing.qty) || 0, unit: ing.unit || '', note: [ing.note, to.note].filter(Boolean).join(', ') };
+      });
 
       draftSteps = (parsed.steps || []).map(step => ({
         text: step.text || '',
         ingredients: (step.ingredients || []).map(ing => ({
-          name: ing.name, qty: parseFloat(ing.qty) || 0, unit: ing.unit || ''
+          name: tidyName(ing.name).name, qty: parseFloat(ing.qty) || 0, unit: ing.unit || ''
         })),
         picture: ''
       }));
@@ -5459,10 +5486,297 @@
       return round2(total);
     }
 
+    // ---- Foods and styles ----
+    // The pantry holds foods ("Parmesan cheese"). A recipe line adds the style in front ("grated Parmesan cheese").
+    const STYLES = ['grated', 'shredded', 'shaved', 'sliced', 'thinly sliced', 'diced', 'cubed', 'chopped', 'finely chopped', 'roughly chopped',
+      'minced', 'melted', 'softened', 'crumbled', 'julienned', 'mashed', 'crushed', 'peeled', 'halved', 'quartered', 'cooked', 'block'];
+    // These are products in their own right, not a way of cutting something.
+    const OWN_PRODUCT = [/\b(diced|crushed|chopped|peeled)\b.*tomato/i, /crushed (red )?pepper/i, /crushed pineapple/i, /shredded wheat/i, /cubed steak/i];
+    const USUAL_STYLES = {
+      'parmesan cheese': ['grated', 'shredded'], 'mozzarella cheese': ['shredded', 'sliced'], 'cheddar cheese': ['shredded', 'sliced'],
+      'butter': ['melted', 'softened'], 'onion': ['chopped', 'sliced'], 'yellow onion': ['chopped', 'sliced'], 'garlic': ['minced', 'sliced'],
+      'carrot': ['sliced', 'diced'], 'celery': ['chopped', 'sliced'], 'potato': ['cubed', 'sliced'], 'tomato': ['diced', 'sliced'],
+      'mushroom': ['sliced', 'chopped'], 'bell pepper': ['sliced', 'diced'], 'chicken': ['shredded', 'cubed'], 'chicken breast': ['cubed', 'shredded'],
+      'parsley': ['chopped', 'minced'], 'basil': ['chopped'], 'pepperoni': ['sliced', 'diced'], 'ham': ['diced', 'sliced']
+    };
+    // Filled in for you when you add one without saying how.
+    const AUTO_STYLE = { 'parmesan cheese': 'grated', 'mozzarella cheese': 'shredded', 'cheddar cheese': 'shredded' };
+    const FOOD_ALIASES = { 'parmesan': 'parmesan cheese', 'mozzarella': 'mozzarella cheese', 'cheddar': 'cheddar cheese', 'basil leaf': 'basil', 'basil leave': 'basil' };
+
+    const allStyles = () => [...new Set([...STYLES, ...(staples.styles || [])])];
+    const foodKey = food => makeWords(food).join(' ');
+    const isStyle = text => allStyles().some(s => sameText(s, String(text).trim()));
+
+    function splitFood(name) {
+      const notes = [];
+      let text = String(name || '').replace(/\(([^)]*)\)/g, (m, inside) => { notes.push(inside.trim()); return ' '; }).replace(/\s+/g, ' ').trim();
+      let style = '';
+      const parts = text.split(',').map(p => p.trim()).filter(Boolean);
+      text = parts.shift() || '';
+      parts.forEach(p => { if (!style && isStyle(p)) style = p.toLowerCase(); else notes.push(p); });
+      text = text.replace(/\s+optional$/i, () => { notes.push('optional'); return ''; });
+      if (!style && !OWN_PRODUCT.some(r => r.test(text))) {
+        const lower = text.toLowerCase();
+        const longestFirst = allStyles().sort((a, b) => b.length - a.length);
+        const front = longestFirst.find(s => lower.startsWith(s.toLowerCase() + ' '));
+        const back = !front && longestFirst.find(s => lower.endsWith(' ' + s.toLowerCase()));
+        if (front) { style = front.toLowerCase(); text = text.slice(front.length + 1).trim(); }
+        else if (back) { style = back.toLowerCase(); text = text.slice(0, -back.length - 1).trim(); }
+      }
+      return { food: text || String(name || '').trim(), style, note: notes.filter(Boolean).join(', ') };
+    }
+
+    function composeFood(style, food) {
+      if (!style) return food;
+      return (/^[A-Z]/.test(food) ? style.charAt(0).toUpperCase() + style.slice(1) : style) + ' ' + food;
+    }
+
+    function withUsualStyle(name) {
+      const { food, style } = splitFood(name);
+      return style ? name : composeFood(AUTO_STYLE[foodKey(food)] || '', name);
+    }
+
+    // What you've used for this food before comes first, then the usual ones.
+    function usualStyles(food) {
+      const key = foodKey(food), used = {};
+      masterRecipes.forEach(r => (r.ingredients || []).forEach(i => {
+        const s = splitFood(i.name);
+        if (s.style && foodKey(s.food) === key) used[s.style] = (used[s.style] || 0) + 1;
+      }));
+      return [...new Set([...Object.keys(used).sort((a, b) => used[b] - used[a]), ...(USUAL_STYLES[key] || [])])].slice(0, 2);
+    }
+
+    let showAllStyles = null; // the ingredient row whose full list is open
+
+    function styleChips(item, i) {
+      const { food, style } = splitFood(item.name);
+      const all = showAllStyles === item;
+      const list = all ? allStyles() : [...new Set([...usualStyles(food), ...(style ? [style] : [])])];
+      return `<div class="ed-styles" role="group" aria-label="How it's prepared">
+        ${list.map(s => `<button type="button" class="ed-chip${s === style ? ' on' : ''}" aria-pressed="${s === style}" onclick="setStyle(${i}, ${jsArg(s)})">${esc(s)}</button>`).join('')}
+        <button type="button" class="ed-chip more" aria-expanded="${all}" onclick="toggleAllStyles(${i})">${all ? 'Fewer &#9652;' : (list.length ? 'More &#9662;' : 'Grated, sliced&hellip; &#9662;')}</button>
+        ${all ? `<input class="ed-input" placeholder="Add my own, then press enter" enterkeyhint="done" onchange="addOwnStyle(${i}, this.value)">` : ''}
+      </div>`;
+    }
+
+    function toggleAllStyles(i) {
+      showAllStyles = showAllStyles === draftIngredients[i] ? null : draftIngredients[i];
+      renderDraftIngredients();
+    }
+
+    // Tapping the chosen one again takes it off.
+    function setStyle(i, picked) {
+      const { food, style } = splitFood(draftIngredients[i].name);
+      renameDraftIngredient(i, composeFood(picked === style ? '' : picked, food));
+    }
+
+    function addOwnStyle(i, value) {
+      const own = value.trim().toLowerCase();
+      if (!own) return;
+      const { food } = splitFood(draftIngredients[i].name);
+      if (!isStyle(own)) { staples.styles = [...(staples.styles || []), own]; saveStaples(); }
+      renameDraftIngredient(i, composeFood(own, food));
+    }
+
+    // ---- Rewriting ingredient names across every recipe ----
+    // change(name) returns { name, note } for a line to rewrite, or null to leave it.
+    function rewriteRecipes(change) {
+      const before = [], after = [];
+      masterRecipes.forEach(recipe => {
+        let changed = false;
+        const merge = (list, ing, renamed, isNew) => {
+          const twin = list.findIndex(o => sameText(o.value.name, ing.name) && sameText(o.value.unit || '', ing.unit || '') && (o.renamed || isNew));
+          if (twin < 0) { list.push({ value: ing, renamed: isNew }); return; }
+          const old = list[twin].value;
+          const note = [...new Set([old.note, ing.note].filter(Boolean))].join(', ');
+          list[twin] = { renamed: true, value: { ...old, ...(renamed ? { name: ing.name } : {}), qty: round2((Number(old.qty) || 0) + (Number(ing.qty) || 0)), ...(note ? { note } : {}) } };
+        };
+        const run = (items, keepNotes) => {
+          const out = [];
+          items.forEach(ing => {
+            const plain = typeof ing === 'string';
+            const to = change(plain ? ing : ing.name);
+            const differs = !!to && (to.name !== (plain ? ing : ing.name) || (keepNotes && !!to.note));
+            if (differs) changed = true;
+            if (plain) { out.push({ value: differs ? to.name : ing, renamed: differs, plain: true }); return; }
+            const next = differs ? { ...ing, name: to.name } : ing;
+            if (differs && keepNotes && to.note) next.note = [ing.note, to.note].filter(Boolean).join(', ');
+            merge(out, next, differs, differs);
+          });
+          return out.map(o => o.value);
+        };
+        const ingredients = run(recipe.ingredients || [], true);
+        const steps = (recipe.steps || []).map(step => ({ ...step, ingredients: run(step.ingredients || [], false) }));
+        if (!changed) return;
+        before.push({ id: recipe.id, title: recipe.title, ingredients: recipe.ingredients || [], steps: recipe.steps || [] });
+        after.push({ id: recipe.id, title: recipe.title, ingredients, steps });
+      });
+      return { before, after };
+    }
+
+    function saveRecipeRewrites(list) {
+      list.forEach(({ id, title, ingredients, steps }) => {
+        const recipe = masterRecipes.find(r => r.id === id);
+        if (recipe) { recipe.ingredients = ingredients; recipe.steps = steps; }
+        window.fb.updateDoc(window.fb.doc(window.fb.db, 'users', currentUser.uid, 'recipes', id), JSON.parse(JSON.stringify({ ingredients, steps })))
+          .catch(error => showAlert(`Could not update "${title}": ${error.message}`));
+      });
+      cacheCurrentAppData(currentUser.uid);
+    }
+
+    // ---- Tidy up foods ----
+    const KNOWN_WORDS = ['parmesan', 'mozzarella', 'cheddar', 'provolone', 'ricotta', 'romano', 'cheese', 'tomato', 'potato', 'onion', 'carrot', 'celery', 'garlic',
+      'oregano', 'parsley', 'cilantro', 'chicken', 'sausage', 'pepper', 'pepperoni', 'broccoli', 'spaghetti', 'mushroom', 'zucchini', 'spinach', 'vegetable',
+      'worcestershire', 'cinnamon', 'paprika', 'mayonnaise', 'mustard', 'vinegar', 'butter', 'batter', 'seasoning', 'italian'];
+
+    function typoDistance(a, b) {
+      let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+      for (let i = 1; i <= a.length; i++) {
+        const next = [i];
+        for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        row = next;
+      }
+      return row[b.length];
+    }
+
+    function fixSpelling(food) {
+      return food.replace(/[A-Za-z]+/g, word => {
+        const lower = word.toLowerCase();
+        const single = makeWords(lower)[0] || lower;
+        if (single.length < 6 || KNOWN_WORDS.includes(single)) return word;
+        const match = KNOWN_WORDS.find(k => k[0] === single[0] && typoDistance(single, k) <= (single.length >= 9 ? 2 : 1));
+        if (!match) return word;
+        const fixed = match + (lower !== single && lower.endsWith('s') ? (/(tomato|potato)$/.test(match) ? 'es' : 's') : '');
+        return /^[A-Z]/.test(word) ? fixed.charAt(0).toUpperCase() + fixed.slice(1) : fixed;
+      });
+    }
+
+    let tidyGroups = [];
+
+    function planTidy() {
+      const names = new Map();
+      const see = (name, inPantry) => {
+        const text = String(name || '').trim();
+        if (!text) return;
+        const entry = names.get(text.toLowerCase()) || { old: text, inPantry: false };
+        entry.inPantry = entry.inPantry || inPantry;
+        names.set(text.toLowerCase(), entry);
+      };
+      masterIngredientsList.forEach(i => see(i.name, true));
+      masterRecipes.forEach(r => (r.ingredients || []).forEach(i => see(i.name, false)));
+
+      const groups = new Map();
+      names.forEach(({ old, inPantry }) => {
+        const split = splitFood(old);
+        let food = fixSpelling(split.food);
+        food = FOOD_ALIASES[foodKey(food)] ? (/^[A-Z]/.test(food) ? FOOD_ALIASES[foodKey(food)].replace(/^./, c => c.toUpperCase()) : FOOD_ALIASES[foodKey(food)]) : food;
+        const key = foodKey(food);
+        const near = groups.has(key) ? key : [...groups.keys()].find(k => k.length >= 7 && k[0] === key[0] && typoDistance(k, key) === 1);
+        const group = groups.get(near || key) || { food, plain: false, items: [] };
+        if (inPantry && !split.style && sameText(split.food, food)) { group.food = old === split.food ? old : food; group.plain = true; }
+        group.items.push({ old, inPantry, style: split.style, note: split.note });
+        groups.set(near || key, group);
+      });
+      return [...groups.values()]
+        .filter(g => g.items.some(i => composeFood(i.style, g.food) !== i.old || i.note || (i.style && i.inPantry)))
+        .map(g => ({ food: g.food, include: true, items: g.items }))
+        .sort((a, b) => b.items.length - a.items.length || a.food.localeCompare(b.food));
+    }
+
+    function openTidy() {
+      tidyGroups = planTidy();
+      document.getElementById('tidyView').classList.remove('hidden');
+      document.getElementById('tidyView').scrollTop = 0;
+      renderTidy();
+      pushBackGuard();
+    }
+
+    function closeTidy() { document.getElementById('tidyView').classList.add('hidden'); }
+
+    function renderTidy() {
+      const box = document.getElementById('tidyList');
+      box.innerHTML = tidyGroups.length ? tidyGroups.map((g, i) => `<div class="tidy-card${g.include ? '' : ' off'}">
+          <label class="tidy-use"><input type="checkbox" ${g.include ? 'checked' : ''} onchange="tidyGroups[${i}].include = this.checked; renderTidy()"> Change this one</label>
+          <label class="tidy-food">Food<input class="ed-input" value="${esc(g.food)}" oninput="tidyGroups[${i}].food = this.value"></label>
+          ${g.items.map((item, j) => `<div class="tidy-row">
+            <span>${esc(item.old)}${item.note ? `<small>Note: ${esc(item.note)}</small>` : ''}</span>
+            <select class="ed-input" aria-label="Style for ${esc(item.old)}" onchange="tidyGroups[${i}].items[${j}].style = this.value">
+              ${['', ...allStyles()].map(s => `<option value="${esc(s)}" ${s === item.style ? 'selected' : ''}>${esc(s || 'no style')}</option>`).join('')}
+            </select>
+          </div>`).join('')}
+        </div>`).join('') : '<p class="make-note">Everything is already tidy.</p>';
+      const n = tidyGroups.filter(g => g.include).length;
+      const apply = document.getElementById('tidyApply');
+      apply.classList.toggle('hidden', !n);
+      apply.textContent = `Tidy ${n} food${n === 1 ? '' : 's'}`;
+    }
+
+    async function applyTidy() {
+      if (!currentUser) return;
+      const changes = new Map();
+      tidyGroups.filter(g => g.include && g.food.trim()).forEach(g => g.items.forEach(item => {
+        changes.set(item.old.toLowerCase(), { food: g.food.trim(), name: composeFood(item.style, g.food.trim()), note: item.note });
+      }));
+      const { before, after } = rewriteRecipes(name => changes.get(String(name || '').trim().toLowerCase()) || null);
+      const oldPantry = masterIngredientsList.map(i => ({ ...i }));
+      const seen = new Set(), pantry = [];
+      masterIngredientsList.forEach(entry => {
+        const to = changes.get(entry.name.trim().toLowerCase());
+        const next = to ? { ...entry, name: to.food } : entry;
+        const key = foodKey(next.name);
+        if (!seen.has(key)) { seen.add(key); pantry.push(next); }
+      });
+
+      // Keep a copy of everything being changed first, so it can all be put back.
+      const button = document.getElementById('tidyApply');
+      button.disabled = true;
+      button.textContent = 'Saving a backup…';
+      try {
+        await window.fb.setDoc(window.fb.doc(window.fb.db, 'users', currentUser.uid, 'meta', 'cleanupBackup'),
+          JSON.parse(JSON.stringify({ at: Date.now(), ingredients: oldPantry, recipes: before })));
+      } catch (error) {
+        button.disabled = false;
+        renderTidy();
+        showAlert('Nothing was changed, because the backup could not be saved: ' + error.message);
+        return;
+      }
+      button.disabled = false;
+      masterIngredientsList = pantry;
+      persistIngredientsList();
+      saveRecipeRewrites(after);
+      makePicked = [];
+      closeTidy();
+      renderIngredientsManagerList();
+      renderMainGrid();
+      showAlert(`Done. Your pantry went from ${oldPantry.length} to ${pantry.length} items, and ${after.length} recipe${after.length === 1 ? ' was' : 's were'} updated. "Undo last tidy" puts it back.`);
+    }
+
+    async function undoTidy() {
+      if (!currentUser) return;
+      let backup = null;
+      try {
+        const snap = await window.fb.getDoc(window.fb.doc(window.fb.db, 'users', currentUser.uid, 'meta', 'cleanupBackup'));
+        backup = snap.exists() ? snap.data() : null;
+      } catch (error) {
+        showAlert('Could not read the backup: ' + error.message);
+        return;
+      }
+      if (!backup) { showAlert('There is no tidy to undo yet.'); return; }
+      showConfirmModal(`Put your pantry and ${backup.recipes.length} recipe(s) back to how they were on ${new Date(backup.at).toLocaleString()}? Ingredient or step changes made to them since then will be lost.`, function() {
+        masterIngredientsList = backup.ingredients;
+        persistIngredientsList();
+        saveRecipeRewrites(backup.recipes);
+        closeTidy();
+        renderIngredientsManagerList();
+        renderMainGrid();
+      }, 'Yes, Put It Back');
+    }
+
     function pantryName(name) {
       const forms = n => { n = n.toLowerCase(); return [n, n + 's', n + 'es', n.replace(/es$/, ''), n.replace(/s$/, '')]; };
       const exact = masterIngredientsList.find(m => sameText(m.name, name));
-      const near = exact || masterIngredientsList.find(m => forms(name).includes(m.name.toLowerCase()));
+      const near = exact || masterIngredientsList.find(m => forms(name).includes(m.name.toLowerCase()))
+        || masterIngredientsList.find(m => sameText(m.name, FOOD_ALIASES[name.toLowerCase()] || ''));
       return near ? near.name : name.charAt(0).toUpperCase() + name.slice(1);
     }
 
@@ -5490,12 +5804,17 @@
           rest = rest.slice(word[0].length).trim().replace(/^of\s+/i, '');
         }
       }
+      let trailing = '';
       const comma = rest.indexOf(',');
-      if (comma > 0) { notes.push(rest.slice(comma + 1).trim()); rest = rest.slice(0, comma).trim(); }
+      if (comma > 0 && isStyle(rest.slice(comma + 1))) { trailing = rest.slice(comma + 1).trim().toLowerCase(); rest = rest.slice(0, comma).trim(); }
+      else if (comma > 0) { notes.push(rest.slice(comma + 1).trim()); rest = rest.slice(0, comma).trim(); }
       const taste = rest.match(/\s+(to taste|as needed|for serving)$/i);
       if (taste) { notes.push(taste[1]); rest = rest.slice(0, taste.index); }
       if (!unit && qty) unit = 'Items';
-      return { name: pantryName(rest || line.trim()), qty, unit, note: notes.filter(Boolean).join(', ') };
+      const split = splitFood(rest || line.trim());
+      if (split.note) notes.push(split.note);
+      const name = withUsualStyle(composeFood(split.style || trailing, pantryName(split.food)));
+      return { name, qty, unit, note: notes.filter(Boolean).join(', ') };
     }
 
     const typedLines = id => document.getElementById(id).value.split('\n').map(l => l.trim()).filter(Boolean);
@@ -5504,7 +5823,9 @@
     function addTypedIngredients() {
       const lines = typedLines('ingAddInput').filter(l => !/:$/.test(l)); // skip "For the sauce:" headings
       if (!lines.length) return;
-      draftIngredients.push(...lines.map(parseIngredientLine));
+      const added = lines.map(parseIngredientLine);
+      draftIngredients.push(...added);
+      if (added.length === 1 && usualStyles(splitFood(added[0].name).food).length) openIngredient = added[0];
       document.getElementById('ingAddInput').value = '';
       markFormDirty();
       renderDraftIngredients();
@@ -5528,6 +5849,7 @@
           </div>
           ${open ? `<div class="ed-panel">
             <label>Name<input class="ed-input" value="${esc(item.name)}" onchange="renameDraftIngredient(${i}, this.value)"></label>
+            ${styleChips(item, i)}
             <label>Amount
               <span class="ed-amount">
                 <button type="button" class="ed-icon" aria-label="Less" onclick="nudgeAmount(${i}, -1)">&minus;</button>
@@ -5637,7 +5959,7 @@
 
     function pickFromPantry(name) {
       const known = masterIngredientsList.find(m => m.name === name);
-      openIngredient = { name, qty: 1, unit: (known && known.unit) || 'Items', note: '' };
+      openIngredient = { name: withUsualStyle(name), qty: 1, unit: (known && known.unit) || 'Items', note: '' };
       draftIngredients.push(openIngredient);
       document.getElementById('pantryPicker').classList.add('hidden');
       markFormDirty();
@@ -5906,8 +6228,9 @@
     function rememberNewIngredients(items) {
       let ingredientsChanged = false, unitsChanged = false;
       items.forEach(item => {
-        if (!masterIngredientsList.some(m => sameText(m.name, item.name))) {
-          masterIngredientsList = [...masterIngredientsList, { name: item.name, category: 'probably buy', unit: item.unit || '' }];
+        const food = splitFood(item.name).food;
+        if (!masterIngredientsList.some(m => sameText(m.name, item.name) || foodKey(m.name) === foodKey(food))) {
+          masterIngredientsList = [...masterIngredientsList, { name: food, category: 'probably buy', unit: item.unit || '' }];
           ingredientsChanged = true;
         }
         if (item.unit && !unitsList.some(u => sameText(u, item.unit))) {
