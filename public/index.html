@@ -1035,7 +1035,15 @@
     .make-modes button.on { background: #4a280e; color: #fff6e4; }
     .make-modes span { display: block; font-size: 15px; }
     #makeStaples .make-link { align-self: flex-start; border: 0; background: none; padding: 4px 0; color: #4a280e; font-size: 13px; font-weight: 800; text-decoration: underline; cursor: pointer; }
+    #makeFew { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+    #makeFew.hidden { display: none; }
+    #makeFew span { flex: 1; }
+    #makeFew button { width: 46px; height: 46px; border-radius: 12px; border: 1.5px solid #d8c19c; background: #fffaf0; color: #4a280e; font-size: 24px; font-weight: 800; cursor: pointer; }
+    #makeFew button:disabled { opacity: .35; }
+    #makeFew output { min-width: 26px; text-align: center; font-size: 20px; }
     .make-more { align-self: center; min-height: 40px; }
+    .mgr-btn { width: 48px; height: 48px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border: 1.5px solid #d8c19c; border-radius: 12px; background: #f6ead0; color: #4a280e; font-size: 24px; font-weight: 800; cursor: pointer; }
+    .mgr-btn.del { background: #fdf0ec; border-color: #e7bcb0; color: #b02a1a; font-size: 28px; }
     .make-head { color: #2b1707; font-size: 16px; margin-top: 6px; }
     #makeJump { position: sticky; bottom: calc(108px + env(safe-area-inset-bottom)); z-index: 10; align-self: center; min-height: 44px; padding: 0 22px; border: 0; border-radius: 22px; font-weight: 800; box-shadow: 0 3px 10px rgba(50,25,0,.35); cursor: pointer; }
     #makeJump.hidden { display: none; }
@@ -1300,6 +1308,12 @@
           <button type="button" data-mode="only" onclick="setMakeMode('only')">Only my picks</button>
           <button type="button" data-mode="pantry" onclick="setMakeMode('pantry')">Picks + pantry</button>
           <button type="button" data-mode="more" onclick="setMakeMode('more')">+ a few more</button>
+        </div>
+        <div id="makeFew">
+          <span>Extra things I can buy or check</span>
+          <button type="button" id="makeFewLess" aria-label="Fewer extras" onclick="changeFew(-1)">&minus;</button>
+          <output id="makeFewCount" aria-live="polite"></output>
+          <button type="button" id="makeFewMore" aria-label="More extras" onclick="changeFew(1)">+</button>
         </div>
         <small id="makeModeNote"></small>
         <button type="button" class="make-link" onclick="editStaples(true)">Change my pantry staples</button>
@@ -1621,10 +1635,10 @@
         <span class="uni-mid-label">Home</span>
       </div>
       <div class="uni-tabs">
-        <button id="mgrTabBtn1" onclick="switchIngManagerTab(1)" class="uni-tab active">1. Add Ingredient</button>
-        <button id="mgrTabBtn2" onclick="switchIngManagerTab(2)" class="uni-tab">2. View All</button>
-        <button id="mgrTabBtn3" onclick="switchIngManagerTab(3)" class="uni-tab">3. Add Unit</button>
-        <button id="mgrTabBtn4" onclick="switchIngManagerTab(4)" class="uni-tab">4. View Units</button>
+        <button id="mgrTabBtn1" onclick="pickIngManagerTab(1)" class="uni-tab active">1. Add Ingredient</button>
+        <button id="mgrTabBtn2" onclick="pickIngManagerTab(2)" class="uni-tab">2. View All</button>
+        <button id="mgrTabBtn3" onclick="pickIngManagerTab(3)" class="uni-tab">3. Add Unit</button>
+        <button id="mgrTabBtn4" onclick="pickIngManagerTab(4)" class="uni-tab">4. View Units</button>
       </div>
       <div class="uni-mid-icons">
         <div class="uni-mid-col">
@@ -2022,7 +2036,7 @@
   <script>
     // Bumped by 1 on every deploy so it's obvious (bottom-right badge, on every screen) whether a
     // phone/browser is actually showing the latest deployed version or a stale cached load.
-    const APP_VERSION = 17;
+    const APP_VERSION = 18;
 
     const FOOD_FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'><rect width='400' height='300' fill='%23ecdcb9'/><g fill='none' stroke='%239a7142' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'><path d='M130 140h140v60a26 26 0 0 1-26 26h-88a26 26 0 0 1-26-26z'/><path d='M112 140h176M180 122h40M105 160h25M270 160h25'/><path d='M170 100c-8-12 8-18 0-32M200 96c-8-12 8-18 0-32M230 100c-8-12 8-18 0-32'/></g></svg>";
 
@@ -2442,7 +2456,7 @@
     const MAKE_ALWAYS = ['salt', 'pepper', 'black pepper', 'salt and pepper', 'water', 'oil', 'olive oil', 'vegetable oil', 'cooking oil'];
     // "chicken" must not count as having chicken broth, or "tomato" as tomato sauce.
     const MAKE_OTHER_THING = ['broth', 'stock', 'sauce', 'soup', 'powder', 'paste', 'seasoning', 'bouillon', 'juice', 'vinegar'];
-    const makeFits = mode => makeMatches(mode).filter(m => m.missing.length <= (mode === 'more' ? MAKE_FEW : 0));
+    const makeFits = mode => makeMatches(mode).filter(m => m.missing.length <= (mode === 'more' ? staples.few : 0));
     const makeWords = name => String(name).toLowerCase().replace(/[^a-z0-9\u00c0-\u024f ]+/g, ' ').split(' ').filter(Boolean)
       .map(w => w.replace(/ies$/, 'y').replace(/oes$/, 'o').replace(/([^s])s$/, '$1'));
 
@@ -2452,12 +2466,12 @@
       'dill', 'bay', 'bay leaf', 'italian seasoning', 'garlic powder', 'onion powder', 'paprika', 'smoked paprika', 'cumin', 'chili powder', 'curry powder', 'cayenne',
       'cayenne pepper', 'cinnamon', 'nutmeg', 'sugar', 'brown sugar', 'flour', 'all purpose flour', 'cornstarch', 'baking soda', 'baking powder', 'vanilla extract'];
     const STAPLE_FILLER = ['fresh', 'dried', 'dry', 'ground', 'leave', 'optional', 'chopped', 'minced', 'whole'];
-    let staples = { mode: 'more', added: [], removed: [] };
-    const MAKE_FEW = 3; // how many things "+ a few more" lets you be short
+    let staples = { mode: 'more', few: 3, added: [], removed: [] };
+    const clampFew = n => Math.min(10, Math.max(1, Math.round(Number(n)) || 3)); // extras "+ a few more" allows
     const MAKE_MODES = {
       only: 'Nothing to buy. Only salt, pepper, water and cooking oil are assumed.',
       pantry: 'Nothing to buy. Your pantry staples (spices, dried herbs, flour, sugar) are assumed.',
-      more: 'Your pantry staples, plus up to ' + MAKE_FEW + ' things to buy or check.'
+      more: 'Your pantry staples are assumed and don’t count toward your extras.'
     };
     let makeShowAll = false;
     let editingStaples = false;
@@ -2474,8 +2488,10 @@
 
     function readStaples(saved) {
       saved = saved || {};
-      return { mode: MAKE_MODES[saved.mode] ? saved.mode : 'more', added: (saved.added || []).slice(), removed: (saved.removed || []).slice() };
+      return { mode: MAKE_MODES[saved.mode] ? saved.mode : 'more', few: clampFew(saved.few), added: (saved.added || []).slice(), removed: (saved.removed || []).slice() };
     }
+
+    function changeFew(by) { staples.few = clampFew(staples.few + by); makeShowAll = false; saveStaples(); renderMake(); }
 
     function saveStaples() {
       if (!currentUser) return;
@@ -2580,6 +2596,10 @@
           + (makePicked.length ? ` <span>${makeFits(mode).length}</span>` : '');
       });
       document.getElementById('makeModeNote').textContent = MAKE_MODES[staples.mode];
+      document.getElementById('makeFew').classList.toggle('hidden', staples.mode !== 'more');
+      document.getElementById('makeFewCount').textContent = staples.few;
+      document.getElementById('makeFewLess').disabled = staples.few <= 1;
+      document.getElementById('makeFewMore').disabled = staples.few >= 10;
       document.getElementById('makeStaples').classList.toggle('hidden', editingStaples);
       document.getElementById('makePicked').classList.toggle('hidden', editingStaples);
       box.classList.toggle('hidden', editingStaples);
@@ -4397,6 +4417,43 @@
       document.getElementById('ingredientsManagerModal').classList.add('hidden');
     }
 
+    // Where the list was scrolled to before the pencil took us to the edit form.
+    let managerListScroll = 0;
+
+    function resetManagerForms() {
+      if (managerEditingIndex !== null) {
+        managerEditingIndex = null;
+        managerSelectedCategory = 'probably buy';
+        managerSelectedUnit = 'oz';
+        document.getElementById('managerIngFormTitle').innerText = 'Add New Ingredient';
+        document.getElementById('managerIngNameInput').value = '';
+        document.getElementById('managerIngSaveBtn').innerText = 'Save';
+        renderManagerCategoryButtons();
+        renderManagerUnitButtons();
+      }
+      if (managerUnitEditingIndex !== null) {
+        managerUnitEditingIndex = null;
+        document.getElementById('managerUnitFormTitle').innerText = 'Add New Measurement Type';
+        document.getElementById('managerUnitNewInput').value = '';
+        document.getElementById('managerUnitSaveBtn').innerText = 'Save';
+      }
+    }
+
+    function openManagerEditForm(tab) {
+      const modal = document.getElementById('ingredientsManagerModal');
+      managerListScroll = modal.scrollTop;
+      switchIngManagerTab(tab);
+      modal.scrollTop = 0;
+    }
+
+    function backToManagerList(tab) {
+      switchIngManagerTab(tab);
+      document.getElementById('ingredientsManagerModal').scrollTop = managerListScroll;
+    }
+
+    // Tapping a tab drops any half-made edit.
+    function pickIngManagerTab(n) { resetManagerForms(); switchIngManagerTab(n); }
+
     function switchIngManagerTab(n) {
       for (let i = 1; i <= 4; i++) {
         document.getElementById('mgrSection' + i).classList.toggle('hidden', i !== n);
@@ -4571,6 +4628,7 @@
       }
 
       const entry = { name, category: managerSelectedCategory, unit: managerSelectedUnit };
+      const wasEditing = managerEditingIndex !== null;
 
       if (managerEditingIndex !== null) {
         masterIngredientsList[managerEditingIndex] = entry;
@@ -4589,6 +4647,7 @@
       renderManagerCategoryButtons();
       renderManagerUnitButtons();
       renderIngredientsManagerList();
+      if (wasEditing) backToManagerList(2);
     }
 
     function editManagerIngredient(idx) {
@@ -4601,6 +4660,7 @@
       renderManagerCategoryButtons();
       renderManagerUnitButtons();
       document.getElementById('managerIngSaveBtn').innerText = 'Update';
+      openManagerEditForm(1);
     }
 
     function deleteManagerIngredient(idx) {
@@ -4738,6 +4798,7 @@
         return;
       }
 
+      const wasEditing = managerUnitEditingIndex !== null;
       if (managerUnitEditingIndex !== null) {
         const oldName = unitsList[managerUnitEditingIndex];
         unitsList[managerUnitEditingIndex] = name;
@@ -4763,6 +4824,7 @@
       document.getElementById('managerUnitSaveBtn').innerText = 'Save';
       renderManagerUnitsList();
       renderManagerUnitButtons();
+      if (wasEditing) backToManagerList(4);
     }
 
     function editManagerUnit(idx) {
@@ -4770,6 +4832,7 @@
       document.getElementById('managerUnitFormTitle').innerText = `Editing "${unitsList[idx]}"`;
       document.getElementById('managerUnitNewInput').value = unitsList[idx];
       document.getElementById('managerUnitSaveBtn').innerText = 'Update';
+      openManagerEditForm(3);
     }
 
     function deleteManagerUnit(idx) {
@@ -4794,9 +4857,9 @@
       container.innerHTML = unitsList.map((u, idx) => `
         <li class="flex justify-between items-center bg-white p-3 rounded-lg border border-amber-900/15">
           <span class="font-bold text-[#3b220c] text-sm">${esc(u)}</span>
-          <div class="flex gap-1">
-            <button type="button" onclick="editManagerUnit(${idx})" class="text-amber-800 hover:text-amber-950 px-1 font-bold" title="Edit">✎</button>
-            <button type="button" data-sound="delete" onclick="deleteManagerUnit(${idx})" class="text-red-700 hover:text-red-950 px-1 font-bold" title="Delete">&times;</button>
+          <div class="flex gap-2 flex-shrink-0">
+            <button type="button" onclick="editManagerUnit(${idx})" class="mgr-btn" aria-label="Edit" title="Edit">✎</button>
+            <button type="button" data-sound="delete" onclick="deleteManagerUnit(${idx})" class="mgr-btn del" aria-label="Delete" title="Delete">&times;</button>
           </div>
         </li>
       `).join('');
@@ -4838,9 +4901,9 @@
             ${categoryBadge}
             ${unitBadge}
           </div>
-          <div class="flex gap-1">
-            <button type="button" onclick="editManagerIngredient(${idx})" class="text-amber-800 hover:text-amber-950 px-1 font-bold" title="Edit">✎</button>
-            <button type="button" data-sound="delete" onclick="deleteManagerIngredient(${idx})" class="text-red-700 hover:text-red-950 px-1 font-bold" title="Delete">&times;</button>
+          <div class="flex gap-2 flex-shrink-0">
+            <button type="button" onclick="editManagerIngredient(${idx})" class="mgr-btn" aria-label="Edit" title="Edit">✎</button>
+            <button type="button" data-sound="delete" onclick="deleteManagerIngredient(${idx})" class="mgr-btn del" aria-label="Delete" title="Delete">&times;</button>
           </div>
         </li>
       `;
