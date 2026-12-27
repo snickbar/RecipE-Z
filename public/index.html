@@ -1020,6 +1020,24 @@
     #addSheet button.hidden { display: none; }
 
     .chip-row .sort-toggle.chip-edit { border-style: dashed; }
+    .make-btn { align-self: stretch; min-height: 46px; border-radius: 14px; border: 0; font-weight: 800; font-size: 15px; cursor: pointer; }
+    .make-add { display: flex; gap: 8px; }
+    .make-add input { flex: 1; min-width: 0; min-height: 46px; padding: 0 12px; border-radius: 12px; border: 1.5px solid #d8c19c; background: #fffaf0; font-size: 16px; }
+    .make-add button { min-width: 72px; border-radius: 12px; border: 0; font-weight: 800; }
+    .make-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .make-chips .sort-toggle { min-height: 36px; font-size: .8rem; }
+    #makePantryBox { background: #fffaf0; border: 1.5px solid #e4d3ae; border-radius: 14px; padding: 10px 12px; }
+    #makePantryBox summary { cursor: pointer; font-weight: 800; color: #4a280e; }
+    #makePantry { margin-top: 10px; max-height: 240px; overflow-y: auto; }
+    #makeResults { display: flex; flex-direction: column; gap: 10px; }
+    #makeResults h2 { color: #2b1707; font-size: 16px; margin-top: 6px; }
+    .make-note { color: #7a5a32; font-size: 13px; font-weight: 700; text-align: center; }
+    .make-result { display: flex; gap: 12px; align-items: center; text-align: left; padding: 10px; background: #fffaf0; border: 1.5px solid #e4d3ae; border-radius: 14px; cursor: pointer; }
+    .make-result img { width: 68px; height: 68px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+    .make-result span { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12px; color: #5a3d1c; }
+    .make-result b { font-size: 15px; color: #2b1707; }
+    .make-result .ready { color: #2f6b2a; font-weight: 800; }
+    .make-result .need { color: #9a4a12; font-weight: 700; }
     #categorySheet { position: fixed; inset: 0; z-index: 52; background: rgba(40,20,0,.55); display: flex; align-items: flex-end; }
     #categorySheet.hidden { display: none; }
     #categorySheet > div { width: 100%; max-width: 520px; max-height: 88%; margin: 0 auto; background: #fbf5e6; border-radius: 24px 24px 0 0; padding: 18px 14px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
@@ -1231,6 +1249,7 @@
         <div>
 
           <div class="search-toolbar">
+            <button type="button" class="make-btn wood-dark" onclick="openMake()">What can I make?</button>
             <input type="text" id="mainSearchInput" oninput="filterMainGrid()" placeholder="Search recipes..." class="search-input">
             <div class="chip-row" id="mainChips"></div>
             <div class="select-row">
@@ -1250,6 +1269,26 @@
       </div>
     </main>
 
+  </div>
+
+  <!-- ================= WHAT CAN I MAKE ================= -->
+  <div id="makeView" class="fixed inset-0 hidden flex flex-col z-40 linen-bg" style="overflow-y: auto;">
+    <div class="ed-bar">
+      <button type="button" class="ed-icon" aria-label="Close" onclick="closeMake()">&#10005;</button>
+      <h1 class="font-title font-black">What can I make?</h1>
+    </div>
+    <div class="ed-body">
+      <form class="make-add" onsubmit="addMakeTyped(); return false;">
+        <input type="text" id="makeInput" autocomplete="off" enterkeyhint="done" placeholder="Type an ingredient, like chicken" aria-label="Ingredient you have" oninput="renderMakePantry()">
+        <button type="submit" class="wood-dark">Add</button>
+      </form>
+      <div id="makePicked" class="make-chips"></div>
+      <details id="makePantryBox">
+        <summary>Pick from your pantry</summary>
+        <div id="makePantry" class="make-chips"></div>
+      </details>
+      <div id="makeResults" aria-live="polite"></div>
+    </div>
   </div>
 
   <!-- ================= VIEW RECIPE CARD MODAL ================= -->
@@ -1963,7 +2002,7 @@
   <script>
     // Bumped by 1 on every deploy so it's obvious (bottom-right badge, on every screen) whether a
     // phone/browser is actually showing the latest deployed version or a stale cached load.
-    const APP_VERSION = 14;
+    const APP_VERSION = 15;
 
     const FOOD_FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'><rect width='400' height='300' fill='%23ecdcb9'/><g fill='none' stroke='%239a7142' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'><path d='M130 140h140v60a26 26 0 0 1-26 26h-88a26 26 0 0 1-26-26z'/><path d='M112 140h176M180 122h40M105 160h25M270 160h25'/><path d='M170 100c-8-12 8-18 0-32M200 96c-8-12 8-18 0-32M230 100c-8-12 8-18 0-32'/></g></svg>";
 
@@ -2374,6 +2413,92 @@
         cats.map(c => chip(esc(c), mainCategoryFilter === c, `setMainCategory(${jsArg(c)})`)).join('') +
         `<button type="button" class="sort-toggle chip-edit" onclick="openCategoryManager()">&#9998; Edit</button>`;
       row.scrollLeft = scrolled;
+    }
+
+    // ---- What can I make? ----
+    let makePicked = [];
+    // Assumed to be in every kitchen, so a recipe is never "missing" them.
+    const MAKE_ALWAYS = ['salt', 'pepper', 'black pepper', 'salt and pepper', 'water', 'oil', 'olive oil', 'vegetable oil', 'cooking oil'];
+    // "chicken" must not count as having chicken broth, or "tomato" as tomato sauce.
+    const MAKE_OTHER_THING = ['broth', 'stock', 'sauce', 'soup', 'powder', 'paste', 'seasoning', 'bouillon', 'juice', 'vinegar'];
+    const makeWords = name => String(name).toLowerCase().replace(/[^a-z0-9\u00c0-\u024f ]+/g, ' ').split(' ').filter(Boolean)
+      .map(w => w.replace(/ies$/, 'y').replace(/oes$/, 'o').replace(/([^s])s$/, '$1'));
+
+    function makeHas(ingredient, picked) {
+      const need = makeWords(ingredient);
+      const have = makeWords(picked);
+      return have.length > 0 && have.every(w => need.includes(w)) && !need.some(w => MAKE_OTHER_THING.includes(w) && !have.includes(w));
+    }
+
+    function makeMatches() {
+      const always = MAKE_ALWAYS.map(n => makeWords(n).join(' '));
+      return masterRecipes.map(recipe => {
+        const names = [...new Set((recipe.ingredients || []).map(i => String(i.name || '').trim()).filter(Boolean))];
+        const used = names.filter(n => makePicked.some(p => makeHas(n, p)));
+        const missing = names.filter(n => !used.includes(n) && !always.includes(makeWords(n).join(' ')));
+        return { recipe, used, missing };
+      }).filter(m => m.used.length)
+        .sort((a, b) => a.missing.length - b.missing.length || b.used.length - a.used.length || a.recipe.title.localeCompare(b.recipe.title));
+    }
+
+    function openMake() {
+      document.getElementById('makeInput').value = '';
+      document.getElementById('makeView').classList.remove('hidden');
+      renderMake();
+      pushBackGuard();
+    }
+
+    function closeMake() { document.getElementById('makeView').classList.add('hidden'); }
+
+    function toggleMakePick(name) {
+      const i = makePicked.findIndex(p => sameText(p, name));
+      if (i >= 0) makePicked.splice(i, 1); else makePicked.push(name);
+      renderMake();
+    }
+
+    // Several at once work too: "eggs, cheese, bread".
+    function addMakeTyped() {
+      const input = document.getElementById('makeInput');
+      input.value.split(/[,\n]/).map(t => t.trim()).filter(Boolean).forEach(name => {
+        if (!makePicked.some(p => sameText(p, name))) makePicked.push(name);
+      });
+      input.value = '';
+      renderMake();
+    }
+
+    function renderMakePantry() {
+      const typed = document.getElementById('makeInput').value.trim().toLowerCase();
+      if (typed) document.getElementById('makePantryBox').open = true;
+      const names = masterIngredientsList.map(m => m.name).filter(n => n.toLowerCase().includes(typed)).sort((a, b) => a.localeCompare(b));
+      document.getElementById('makePantry').innerHTML = names.map(n => {
+        const on = makePicked.some(p => sameText(p, n));
+        return `<button type="button" class="sort-toggle${on ? ' active' : ''}" aria-pressed="${on}" onclick="toggleMakePick(${jsArg(n)})">${esc(n)}</button>`;
+      }).join('') || '<p>Nothing in your pantry matches. Tap Add to use what you typed.</p>';
+    }
+
+    function renderMake() {
+      document.getElementById('makePicked').innerHTML = makePicked.map(n =>
+        `<button type="button" class="sort-toggle active" aria-label="Remove ${esc(n)}" onclick="toggleMakePick(${jsArg(n)})">${esc(n)} &#10005;</button>`).join('')
+        + (makePicked.length > 1 ? '<button type="button" class="sort-toggle chip-edit" onclick="makePicked = []; renderMake()">Clear all</button>' : '');
+      renderMakePantry();
+      const box = document.getElementById('makeResults');
+      if (!makePicked.length) {
+        box.innerHTML = '<p class="make-note">Add what you have, and your recipes that use it show up here.</p>';
+        return;
+      }
+      const matches = makeMatches();
+      if (!matches.length) {
+        box.innerHTML = '<p class="make-note">None of your recipes use these yet.</p>';
+        return;
+      }
+      box.innerHTML = '<h2 class="font-title font-black">From your recipes</h2>' + matches.map(({ recipe, used, missing }) => {
+        const img = recipe.mainPicture && recipe.mainPicture.trim() ? recipe.mainPicture : FOOD_FALLBACK_SVG;
+        const need = missing.length ? `<span class="need">Still need ${missing.length}: ${esc(missing.join(', '))}</span>` : '<span class="ready">You have everything</span>';
+        return `<button type="button" class="make-result" onclick="openRecipeDetailView(${jsArg(recipe.id)})">
+          <img src="${esc(img)}" onerror="this.onerror=null;this.src=FOOD_FALLBACK_SVG" alt="">
+          <span><b>${esc(recipe.title)}</b><small>Uses ${esc(used.join(', '))}</small>${need}</span>
+        </button>`;
+      }).join('') + '<p class="make-note">Salt, pepper, water and cooking oil are assumed.</p>';
     }
 
     // ---- Edit categories ----
@@ -4179,7 +4304,7 @@
     // 'flex' is permanently part of these pages' base class (except the detail view, which manages
     // its own 'flex' toggle in open/closeRecipeDetailView) so it's never removed out from under them.
     function goToHomeGrid() {
-      ['recipeDetailView', 'recipeEditorModal', 'recipeManagerHubModal', 'ingredientsManagerModal', 'settingsComingSoonModal', 'browseSharedView', 'categorySheet'].forEach(id => {
+      ['recipeDetailView', 'recipeEditorModal', 'recipeManagerHubModal', 'ingredientsManagerModal', 'settingsComingSoonModal', 'browseSharedView', 'categorySheet', 'makeView'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
       });
@@ -4216,7 +4341,7 @@
 
     function anyOverlayOpen() {
       const ids = ['unsavedChangesModal', 'photoEditorModal', 'smartImportModal', 'smartCleanupModal',
-        'recipeEditorModal', 'ingredientsManagerModal', 'recipeManagerHubModal', 'recipeDetailView', 'settingsComingSoonModal', 'browseSharedView', 'categorySheet'];
+        'recipeEditorModal', 'ingredientsManagerModal', 'recipeManagerHubModal', 'recipeDetailView', 'settingsComingSoonModal', 'browseSharedView', 'categorySheet', 'makeView'];
       return ids.some(id => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
@@ -4240,7 +4365,8 @@
         ['ingredientsManagerModal', closeIngredientsManager],
         ['recipeManagerHubModal', closeRecipeManagerHub],
         ['settingsComingSoonModal', closeSettingsComingSoon],
-        ['browseSharedView', closeBrowseSharedView]
+        ['browseSharedView', closeBrowseSharedView],
+        ['makeView', closeMake]
       ];
       const top = layers.find(([id]) => open(id));
       if (top) top[1]();
